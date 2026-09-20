@@ -1,121 +1,28 @@
-import requests
-import yfinance as yf
-import pandas as pd
+ name: Stock Options Scanner 24/7
 
-NTFY_TOPIC = "omar_stocks_2026_secure"
+on:
+  schedule:
+    - cron: '*/5 * * * *'  # يعمل تلقائياً كل 5 دقائق
+  workflow_dispatch:        # يتيح التشغيل اليدوي أيضاً متى ما أردت
 
-def send_secure_alert(message):
-    try:
-        response = requests.post(
-            f"https://ntfy.sh/{NTFY_TOPIC}",
-            data=message.encode("utf-8"),
-            headers={
-                "Title": "Stocks & Options Multi-Report",
-                "Content-Type": "text/plain; charset=utf-8",
-                "Priority": "high"
-            }
-        )
-        if response.status_code == 200:
-            print("تم إرسال التقرير السحابي بنجاح!")
-        else:
-            print(f"فشل الإرسال برمز خطأ: {response.status_code}")
-    except Exception as e:
-        print(f"خطأ في إرسال التنبيه: {e}")
+jobs:
+  run-scanner:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-def get_all_us_tickers():
-    try:
-        url = "https://www.nasdaqtrader.com/dynamic/SymDir/nasdaqlisted.txt"
-        df_nasdaq = pd.read_csv(url, sep='|')
-        nasdaq_symbols = df_nasdaq['Symbol'].dropna().tolist()
-        
-        url_other = "https://www.nasdaqtrader.com/dynamic/SymDir/otherlisted.txt"
-        df_other = pd.read_csv(url_other, sep='|')
-        other_symbols = df_other['ACT Symbol'].dropna().tolist()
-        
-        all_symbols = [s for s in (nasdaq_symbols + other_symbols) if str(s).isalpha() and len(str(s)) <= 5]
-        return all_symbols[:400]
-    except Exception:
-        return ["SNDL", "MULN", "NTEC", "AVCT", "SIRI", "F", "NIO", "PLTR", "SOFI", "AMC"]
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
 
-def scan_market():
-    print("جاري فحص السوق عبر السحابة...")
-    symbols = get_all_us_tickers()
-    
-    selected_stock = None
-    selected_option = None
-    
-    for symbol in symbols:
-        try:
-            ticker = yf.Ticker(symbol)
-            df = ticker.history(period="5d")
-            if len(df) < 3:
-                continue
-            
-            curr_price = df['Close'].iloc[-1]
-            prev_close = df['Close'].iloc[-2]
-            curr_vol = df['Volume'].iloc[-1]
-            
-            if not selected_stock and 0.10 <= curr_price <= 5.0:
-                price_change = ((curr_price - prev_close) / prev_close) * 100
-                low_zone = round(df['Low'].tail(3).min(), 2)
-                high_zone = round(df['High'].tail(3).max(), 2)
-                inflow_volume = round(curr_vol / 1_000_000, 2)
-                
-                if inflow_volume >= 0.5:
-                    selected_stock = {
-                        "symbol": symbol,
-                        "price": round(curr_price, 2),
-                        "change": round(price_change, 2),
-                        "inflow_price": low_zone,
-                        "outflow_price": round(high_zone * 1.15, 2)
-                    }
-            
-            if not selected_option:
-                exp_dates = ticker.options
-                if exp_dates:
-                    opt_chain = ticker.option_chain(exp_dates[0])
-                    calls = opt_chain.calls
-                    cheap_calls = calls[(calls['lastPrice'] >= 0.20) & (calls['lastPrice'] <= 0.80)]
-                    if not cheap_calls.empty:
-                        row = cheap_calls.iloc[0]
-                        selected_option = {
-                            "symbol": symbol,
-                            "strike": row['strike'],
-                            "price": round(row['lastPrice'], 2),
-                            "volume": int(row['volume']) if 'volume' in row and not pd.isna(row['volume']) else 0
-                        }
-            
-            if selected_stock and selected_option:
-                break
-                
-        except Exception:
-            continue
-            
-    if not selected_stock and not selected_option:
-        print("لا توجد فرص مطابقة حالياً.")
-        return
-        
-    report_msg = "📊 تقرير صفقات التدبيل (الفرصة الجديدة الحالية):\n\n"
-    
-    if selected_stock:
-        report_msg += f"🔥 [فرصة سهم الكبرى]: سهم {selected_stock['symbol']}\n"
-        report_msg += f"🛠 القرار: زخم واختراق استثنائي للسيولة!\n"
-        report_msg += f"💵 السعر الحالي: ${selected_stock['price']} | التغير: {selected_stock['change']}%\n"
-        report_msg += f"📥 سيولة الدخول: تركزت عند سعر ${selected_stock['inflow_price']}\n"
-        report_msg += f"🎯 الهدف المستهدف: ${selected_stock['outflow_price']}\n"
-        report_msg += "-----------------------------------\n"
-        
-    if selected_option:
-        cents_price = int(selected_option['price'] * 100)
-        report_msg += f"🎯 [فرصة عقد خيار Call الكبرى]: سهم {selected_option['symbol']}\n"
-        report_msg += f"🛠 القرار: عقد رخيص يستهدف التدبيلة الكبرى!\n"
-        report_msg += f"📌 سعر التنفيذ (Strike): ${selected_option['strike']} (رقم العمود في المنتصف)\n"
-        report_msg += f"💵 سعر العقد الحالي: {cents_price} سنت (${selected_option['price']})\n"
-        report_msg += f"🎯 الهدف المستهدف للعقد: $1.00 إلى $2.00 (مضاعفة رأس المال)\n"
-        report_msg += f"📈 حجم التداول: {selected_option['volume']} عقد نشط\n"
-        report_msg += "-----------------------------------\n"
-        
-    send_secure_alert(report_msg)
+      - name: Install dependencies
+        run: |
+          pip install yfinance pandas requests
 
-if __name__ == "__main__":
-    scan_market()
+      - name: Run scanner script
+        env:
+          NTFY_TOPIC: omar_stocks_2026_secure
+        run: |
+          python scanner.py
