@@ -1,7 +1,6 @@
 import requests
 import yfinance as yf
 import pandas as pd
-import numpy as np
 
 NTFY_TOPIC = "omar_stocks_2026_secure"
 
@@ -11,13 +10,13 @@ def send_secure_alert(message):
             f"https://ntfy.sh/{NTFY_TOPIC}",
             data=message.encode("utf-8"),
             headers={
-                "Title": "Cloud Stocks & Options Report",
+                "Title": "Stocks & Options Multi-Report",
                 "Content-Type": "text/plain; charset=utf-8",
                 "Priority": "high"
             }
         )
         if response.status_code == 200:
-            print("تم إرسال التقرير بنجاح عبر السحابة!")
+            print("تم إرسال التقرير السحابي بنجاح!")
         else:
             print(f"فشل الإرسال برمز خطأ: {response.status_code}")
     except Exception as e:
@@ -39,9 +38,11 @@ def get_all_us_tickers():
         return ["SNDL", "MULN", "NTEC", "AVCT", "SIRI", "F", "NIO", "PLTR", "SOFI", "AMC"]
 
 def scan_market():
+    print("جاري فحص السوق عبر السحابة...")
     symbols = get_all_us_tickers()
-    stock_opportunities = []
-    option_opportunities = []
+    
+    selected_stock = None
+    selected_option = None
     
     for symbol in symbols:
         try:
@@ -54,66 +55,65 @@ def scan_market():
             prev_close = df['Close'].iloc[-2]
             curr_vol = df['Volume'].iloc[-1]
             
-            if 0.10 <= curr_price <= 5.0:
+            if not selected_stock and 0.10 <= curr_price <= 5.0:
                 price_change = ((curr_price - prev_close) / prev_close) * 100
                 low_zone = round(df['Low'].tail(3).min(), 2)
                 high_zone = round(df['High'].tail(3).max(), 2)
                 inflow_volume = round(curr_vol / 1_000_000, 2)
                 
                 if inflow_volume >= 0.5:
-                    stock_opportunities.append({
+                    selected_stock = {
                         "symbol": symbol,
                         "price": round(curr_price, 2),
                         "change": round(price_change, 2),
                         "inflow_price": low_zone,
-                        "inflow_vol": inflow_volume,
-                        "outflow_price": round(high_zone * 1.15, 2),
-                        "score": abs(price_change) * inflow_volume
-                    })
+                        "outflow_price": round(high_zone * 1.15, 2)
+                    }
             
-            exp_dates = ticker.options
-            if exp_dates:
-                opt_chain = ticker.option_chain(exp_dates[0])
-                calls = opt_chain.calls
-                cheap_calls = calls[(calls['lastPrice'] >= 0.20) & (calls['lastPrice'] <= 0.80)]
-                if not cheap_calls.empty:
-                    best_call = cheap_calls.iloc[0]
-                    option_opportunities.append({
-                        "symbol": symbol,
-                        "strike": best_call['strike'],
-                        "price": round(best_call['lastPrice'], 2),
-                        "target": 1.00,
-                        "volume": int(best_call['volume']) if 'volume' in best_call and not pd.isna(best_call['volume']) else 0
-                    })
+            if not selected_option:
+                exp_dates = ticker.options
+                if exp_dates:
+                    opt_chain = ticker.option_chain(exp_dates[0])
+                    calls = opt_chain.calls
+                    cheap_calls = calls[(calls['lastPrice'] >= 0.20) & (calls['lastPrice'] <= 0.80)]
+                    if not cheap_calls.empty:
+                        row = cheap_calls.iloc[0]
+                        selected_option = {
+                            "symbol": symbol,
+                            "strike": row['strike'],
+                            "price": round(row['lastPrice'], 2),
+                            "volume": int(row['volume']) if 'volume' in row and not pd.isna(row['volume']) else 0
+                        }
+            
+            if selected_stock and selected_option:
+                break
+                
         except Exception:
             continue
             
-    report_msg = "📊 تقرير السحابة لفرص التدبيل (أسهم وعقود):\n\n"
-    
-    if stock_opportunities:
-        stock_opportunities = sorted(stock_opportunities, key=lambda x: x['score'], reverse=True)
-        top_stock = stock_opportunities[0]
-        report_msg += f"🔥 [فرصة سهم كبرى]: {top_stock['symbol']}\n"
-        report_msg += f"   🚀 القرار: زخم واختراق استثنائي للسيولة!\n"
-        report_msg += f"   💵 السعر الحالي: ${top_stock['price']} | التغير: {top_stock['change']}%\n"
-        report_msg += f"   📥 سيولة الدخول: تركزت عند سعر ${top_stock['inflow_price']}\n"
-        report_msg += f"   📤 الهدف المستهدف: ${top_stock['outflow_price']}\n"
-        report_msg += "-----------------------------------\n"
-        
-    if option_opportunities:
-        top_opt = option_opportunities[0]
-        cents_price = int(top_opt['price'] * 100)
-        report_msg += f"🎯 [فرصة عقد خيار Call الكبرى]: سهم {top_opt['symbol']}\n"
-        report_msg += f"   🚀 القرار: عقد رخيص يستهدف التدبيلة!\n"
-        report_msg += f"   📌 سعر التنفيذ (Strike): ${top_opt['strike']}\n"
-        report_msg += f"   💵 سعر العقد الحالي: {cents_price} سنت (${top_opt['price']})\n"
-        report_msg += f"   🎯 الهدف المستهدف للعقد: $1.00 (مضاعفة رأس المال)\n"
-        report_msg += f"   📈 حجم التداول: {top_opt['volume']} عقد نشط\n"
-        report_msg += "-----------------------------------\n"
-        
-    if not stock_opportunities and not option_opportunities:
+    if not selected_stock and not selected_option:
         print("لا توجد فرص مطابقة حالياً.")
         return
+        
+    report_msg = "📊 تقرير صفقات التدبيل (الفرصة الجديدة الحالية):\n\n"
+    
+    if selected_stock:
+        report_msg += f"🔥 [فرصة سهم الكبرى]: سهم {selected_stock['symbol']}\n"
+        report_msg += f"🛠 القرار: زخم واختراق استثنائي للسيولة!\n"
+        report_msg += f"💵 السعر الحالي: ${selected_stock['price']} | التغير: {selected_stock['change']}%\n"
+        report_msg += f"📥 سيولة الدخول: تركزت عند سعر ${selected_stock['inflow_price']}\n"
+        report_msg += f"🎯 الهدف المستهدف: ${selected_stock['outflow_price']}\n"
+        report_msg += "-----------------------------------\n"
+        
+    if selected_option:
+        cents_price = int(selected_option['price'] * 100)
+        report_msg += f"🎯 [فرصة عقد خيار Call الكبرى]: سهم {selected_option['symbol']}\n"
+        report_msg += f"🛠 القرار: عقد رخيص يستهدف التدبيلة!\n"
+        report_msg += f"📌 سعر التنفيذ (Strike): ${selected_option['strike']}\n"
+        report_msg += f"💵 سعر العقد الحالي: {cents_price} سنت (${selected_option['price']})\n"
+        report_msg += f"🎯 الهدف المستهدف للعقد: $1.00 (مضاعفة رأس المال)\n"
+        report_msg += f"📈 حجم التداول: {selected_option['volume']} عقد نشط\n"
+        report_msg += "-----------------------------------\n"
         
     send_secure_alert(report_msg)
 
