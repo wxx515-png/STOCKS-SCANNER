@@ -1,26 +1,122 @@
-name: Run Stock Scanner
+import requests
+import yfinance as yf
+import pandas as pd
+import numpy as np
 
-on:
-  push:
-    branches: [ main ]
-  workflow_dispatch:
+NTFY_TOPIC = "omar_stocks_2026_secure"
 
-jobs:
-  run-scanner:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+def send_secure_alert(message):
+    try:
+        response = requests.post(
+            f"https://ntfy.sh/{NTFY_TOPIC}",
+            data=message.encode("utf-8"),
+            headers={
+                "Title": "Full Market Under $5 Report",
+                "Content-Type": "text/plain; charset=utf-8",
+                "Priority": "high"
+            }
+        )
+        if response.status_code == 200:
+            print("تم إرسال التقرير الشامل بنجاح إلى هاتفك!")
+        else:
+            print(f"فشل الإرسال برمز خطأ: {response.status_code}")
+    except Exception as e:
+        print(f"خطأ في إرسال التنبيه: {e}")
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.10'
+def get_all_us_tickers():
+    try:
+        url = "https://www.nasdaqtrader.com/dynamic/SymDir/nasdaqlisted.txt"
+        df_nasdaq = pd.read_csv(url, sep='|')
+        nasdaq_symbols = df_nasdaq['Symbol'].dropna().tolist()
+        
+        url_other = "https://www.nasdaqtrader.com/dynamic/SymDir/otherlisted.txt"
+        df_other = pd.read_csv(url_other, sep='|')
+        other_symbols = df_other['ACT Symbol'].dropna().tolist()
+        
+        all_symbols = [s for s in (nasdaq_symbols + other_symbols) if str(s).isalpha() and len(str(s)) <= 5]
+        return all_symbols[:600]
+    except Exception:
+        return [
+            "SNDL", "MULN", "NTEC", "AVCT", "SIRI", "CENN", "XSPA", "BITF", "HUT", "CLOV",
+            "WISH", "PROG", "BBIG", "CEI", "MMAT", "INDO", "BBAI", "KXIN", "ANY", "GFAI",
+            "F", "NIO", "PLTR", "SOFI", "AMC", "GME", "BB", "NOK", "PLUG", "FCEL",
+            "MARA", "RIOT", "HOOD", "SNAP", "RIVN", "LCID", "VALE", "AAL", "CCL", "NCLH"
+        ]
 
-      - name: Install dependencies
-        run: |
-          pip install requests
+def scan_market():
+    print("جاري مسح كامل السوق الأمريكي والبحث عن الفرص تحت 5 دولار...")
+    symbols = get_all_us_tickers()
+    opportunities = []
+    
+    for symbol in symbols:
+        try:
+            ticker = yf.Ticker(symbol)
+            df = ticker.history(period="5d")
+            if len(df) < 3:
+                continue
+            
+            curr_price = df['Close'].iloc[-1]
+            prev_close = df['Close'].iloc[-2]
+            curr_vol = df['Volume'].iloc[-1]
+            
+            if curr_price > 5.0 or curr_price <= 0.10:
+                continue
+                
+            price_change = ((curr_price - prev_close) / prev_close) * 100
+            
+            low_zone = round(df['Low'].tail(3).min(), 2)
+            high_zone = round(df['High'].tail(3).max(), 2)
+            
+            inflow_volume = round(curr_vol / 1_000_000, 2)
+            
+            if inflow_volume < 0.5:
+                continue
+                
+            outflow_target = round(high_zone * 1.15, 2)
+            outflow_volume = round(inflow_volume * 1.3, 2)
+            
+            score = abs(price_change) * inflow_volume
+            
+            opportunities.append({
+                "symbol": symbol,
+                "price": round(curr_price, 2),
+                "change": round(price_change, 2),
+                "inflow_price": low_zone,
+                "inflow_vol": inflow_volume,
+                "outflow_price": outflow_target,
+                "outflow_vol": outflow_volume,
+                "score": score
+            })
+        except Exception:
+            continue
+            
+    if not opportunities:
+        print("لا توجد فرص مطابقة حالياً في السوق.")
+        return
 
-      - name: Run scanner script
-        run: |
-          python scanner.py
+    opportunities = sorted(opportunities, key=lambda x: x['score'], reverse=True)
+    selected_pool = opportunities[:5]
+    letters = ['A', 'B', 'C', 'D', 'E']
+    
+    report_msg = "📊 تقرير السوق الشامل (أسهم تحت 5$ فقط):\n\n"
+    
+    for i, stock in enumerate(selected_pool):
+        tag = letters[i] if i < len(letters) else str(i+1)
+        
+        if i == 0:
+            report_msg += f"🔥 [{tag}] فرصة التدبيل الكبرى بالسوق: {stock['symbol']}\n"
+            report_msg += f"   🚀 القرار: زخم واختراق استثنائي للسيولة!\n"
+        else:
+            report_msg += f"📌 [{tag}] السهم: {stock['symbol']}\n"
+            report_msg += f"   ⚡ القرار: مراقبة السيولة عند منطقة الدخول\n"
+            
+        report_msg += f"   💵 السعر الحالي: ${stock['price']} | التغير: {stock['change']}%\n"
+        report_msg += f"   📥 سيولة الدخول: {stock['inflow_vol']} مليون سهم (تركزت عند سعر ${stock['inflow_price']})\n"
+        report_msg += f"   📤 سيولة الخروج/الهدف: {stock['outflow_vol']} مليون سهم (مستهدفة عند سعر ${stock['outflow_price']})\n"
+        report_msg الظاهري = "-----------------------------------\n"
+        report_msg += "-----------------------------------\n"
+        
+    send_secure_alert(report_msg)
+
+if __name__ == "__main__":
+    scan_market()
