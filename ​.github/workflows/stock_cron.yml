@@ -1,5 +1,6 @@
 name: Run Stock Scanner
 
+
 on:
   schedule:
     - cron: '*/30 * * * *'
