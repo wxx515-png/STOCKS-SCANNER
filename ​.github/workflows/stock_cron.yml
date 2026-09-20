@@ -108,10 +108,10 @@ def scan_market():
     if selected_option:
         cents_price = int(selected_option['price'] * 100)
         report_msg += f"🎯 [فرصة عقد خيار Call الكبرى]: سهم {selected_option['symbol']}\n"
-        report_msg += f"🛠 القرار: عقد رخيص يستهدف التدبيلة!\n"
-        report_msg += f"📌 سعر التنفيذ (Strike): ${selected_option['strike']}\n"
+        report_msg += f"🛠 القرار: عقد رخيص يستهدف التدبيلة الكبرى!\n"
+        report_msg += f"📌 سعر التنفيذ (Strike): ${selected_option['strike']} (رقم العمود في المنتصف)\n"
         report_msg += f"💵 سعر العقد الحالي: {cents_price} سنت (${selected_option['price']})\n"
-        report_msg += f"🎯 الهدف المستهدف للعقد: $1.00 (مضاعفة رأس المال)\n"
+        report_msg += f"🎯 الهدف المستهدف للعقد: $1.00 إلى $2.00 (مضاعفة رأس المال)\n"
         report_msg += f"📈 حجم التداول: {selected_option['volume']} عقد نشط\n"
         report_msg += "-----------------------------------\n"
         
