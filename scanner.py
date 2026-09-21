@@ -5,7 +5,8 @@ import yfinance as yf
 import pandas as pd
 import pytz
 
-NTFY_TOPIC = "stocks-scanner-pro-omartrade"
+# تم تحديث اسم القناة لتتطابق تماماً مع قناتك النشطة على الجوال
+NTFY_TOPIC = "omar_stocks_2026_secure"
 
 
 def send_ntfy(title, message):
@@ -166,24 +167,21 @@ def scan_stocks():
     except Exception as e:
       print(f"Error processing {symbol}: {e}")
 
-  # الحصول على التوقيت الحالي لتضمينه في التقرير الدوري
   sa_tz = pytz.timezone("Asia/Riyadh")
   current_time = datetime.datetime.now(sa_tz).strftime("%Y-%m-%d %H:%M:%S")
 
   if found_opportunities:
-    full_message = "\n".join(found_opportunities)
+    full_message = "\n".join(full_message_val := "\n".join(found_opportunities))
     send_ntfy(
         "🚀 تقرير صيد الأسهم والخيارات",
-        f"وقت الفحص: {current_time}\n\nتم رصد الفرص التالية:\n\n{full_message}",
+        f"وقت الفحص: {current_time}\n\nتم رصد الفرص التالية:\n\n{full_message_val}",
     )
   else:
-    # إشعار دوري كل 5 دقائق يؤكد أن السيرفر يعمل والفحص شامل لجميع الحروف
     send_ntfy(
         "⚡ تحديث دوري - فحص السوق",
         (
-            f"وقت الفحص: {current_time}\nتم فحص عينة واسعة من السوق الأمريكي"
-            " بجميع الحروف. لا توجد أسهم مطابقة للشروط الصارمة حالياً، وسيتم"
-            " إعادة الفحص في الدورة القادمة."
+            f"وقت الفحص: {current_time}\nتم فحص عينة واسعة من السوق بجميع"
+            " الحروف. النظام يعمل بانتظام وجاهز للرصد."
         ),
     )
 
