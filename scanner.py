@@ -21,7 +21,6 @@ def send_ntfy(title, message):
 
 
 def get_market_symbols():
-  # قائمة واسعة ومتنوعة لمسح السوق بالكامل
   base_pool = [
       "BAC",
       "AAPL",
@@ -118,7 +117,8 @@ def scan_market():
   sa_tz = pytz.timezone("Asia/Riyadh")
   current_time = datetime.datetime.now(sa_tz).strftime("%Y-%m-%d %H:%M:%S")
 
-  # 1. مسح الأسهم (تحت 5$) وإرسال رسالة مستقلة
+  # 1. مسح الأسهم (تحت 5$) وإرسال فرص متعددة ومنظمة
+  stock_count = 0
   for symbol in symbols:
     try:
       ticker = yf.Ticker(symbol)
@@ -143,11 +143,13 @@ def scan_market():
             f"⏰ وقت الفحص: {current_time}"
         )
         send_ntfy(f"🎯 Stock Alert: {symbol}", stock_msg)
-        break  # إرسال أفضل فرصة أسهم في هذه الدورة
+        stock_count += 1
+        if stock_count >= 2:
+          break
     except Exception:
       pass
 
-  # 2. مسح عقود الخيارات (Options) بشكل مستقل تماماً وبأرقام حقيقية من السوق
+  # 2. مسح عقود الخيارات بشرط حصري: السعر بين 0.30$ و 5.00$ فقط لا غير
   options_pool = ["AAPL", "AMD", "PLTR", "SOFI", "TSLA", "META", "NVDA", "BAC"]
   random.shuffle(options_pool)
 
@@ -162,13 +164,15 @@ def scan_market():
         chain = t_opt.option_chain(target_exp)
         calls = chain.calls
 
-        valid_calls = calls[
+        cheap_calls = calls[
             (calls["ask"].notna())
-            & (calls["ask"] > 0.05)
+            & (calls["ask"] >= 0.30)
+            & (calls["ask"] <= 5.00)
             & (calls["volume"].notna())
+            & (calls["volume"] > 10)
         ]
-        if not valid_calls.empty:
-          best_c = valid_calls.iloc[0]
+        if not cheap_calls.empty:
+          best_c = cheap_calls.iloc[0]
           strike = float(best_c["strike"])
           ask_price = float(best_c["ask"])
           last_price = (
@@ -193,7 +197,7 @@ def scan_market():
               f"⏰ وقت الفحص: {current_time}"
           )
           send_ntfy(f"🚀 Options Alert: {opt_sym}", option_msg)
-          break  # إرسال أفضل عقد خيارات في هذه الدورة
+          break
     except Exception:
       pass
 
