@@ -1,148 +1,26 @@
- import time
-from datetime import datetime
-import pytz
-import requests
-import yfinance as yf
-import pandas as pd
+ name: Run Stock Scanner Cloud Bot
 
-NTFY_TOPIC = "omar_stocks_2026_secure"
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
 
-# ذاكرة مؤقتة لمنع تكرار إرسال نفس التنبيهات
-sent_cache = {}
+jobs:
+  run-bot:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v3
 
-def send_ntfy_alert(title, message, cache_key=None, cooldown_minutes=30):
-    global sent_cache
-    now_time = time.time()
-    
-    if cache_key and cache_key in sent_cache:
-        if (now_time - sent_cache[cache_key]) < (cooldown_minutes * 60):
-            return
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.10'
 
-    try:
-        url = f"https://ntfy.sh/{NTFY_TOPIC}"
-        requests.post(url, data=message.encode('utf-8'), headers={
-            "Title": title.encode('utf-8'),
-            "Priority": "high"
-        })
-        if cache_key:
-            sent_cache[cache_key] = now_time
-    except Exception as e:
-        print(f"Error sending alert: {e}")
+      - name: Install dependencies
+        run: |
+          pip install yfinance pandas pytz requests
 
-def is_market_open_for_options():
-    # عقود الخيارات: حصرياً في وقت السوق الرسمي (من 4:30 عصراً إلى 11:00 مساءً)
-    saudi_tz = pytz.timezone('Asia/Riyadh')
-    now = datetime.now(saudi_tz)
-    
-    if now.weekday() in [5, 6]:  # السبت والأحد إجازة
-        return False
-        
-    current_time = now.time()
-    market_start = datetime.strptime("16:30:00", "%H:%M:%S").time()
-    market_end = datetime.strptime("23:00:00", "%H:%M:%S").time()
-    
-    return market_start <= current_time <= market_end
-
-def is_general_market_time():
-    # نطاق الأسهم الشامل: من 11:00 صباحاً وحتى 3:00 فجراً
-    saudi_tz = pytz.timezone('Asia/Riyadh')
-    now = datetime.now(saudi_tz)
-    
-    if now.weekday() in [5, 6]:  # السبت والأحد إجازة
-        return False
-        
-    current_time = now.time()
-    start_time = datetime.strptime("11:00:00", "%H:%M:%S").time()
-    end_time = datetime.strptime("03:00:00", "%H:%M:%S").time()
-    
-    if current_time >= start_time or current_time <= end_time:
-        return True
-        
-    return False
-
-def scan_market():
-    saudi_tz = pytz.timezone('Asia/Riyadh')
-    now = datetime.now(saudi_tz)
-    today_str = now.strftime("%Y-%m-%d")
-    
-    # التعامل مع عطلة نهاية الأسبوع (إرسال رسالة اطمئنان الساعة 12 ظهراً)
-    if now.weekday() in [5, 6]:
-        if now.hour == 12 and now.minute < 10:
-            holiday_status_msg = (f"🤖 [حالة البوت السحابي في العطلة]\n"
-                                  f"🌴 السوق الأمريكي مغلق اليوم لعطلة نهاية الأسبوع.\n"
-                                  f"✅ السكربت شغال في السحابة وجاهز للعمل تلقائياً فور افتتاح السوق.\n"
-                                  f"📅 التاريخ: {today_str}")
-            send_ntfy_alert("البوت السحابي في العطلة", holiday_status_msg, cache_key=f"cloud_weekend_{today_str}", cooldown_minutes=1440)
-        return
-
-    if not is_general_market_time():
-        return
-
-    tickers = ["AAL", "AAPL", "TSLA", "AMD", "NVDA", "PLTR", "F", "AMZN"]
-    all_stocks_summary = "📊 [ملخص الأسهم الكبرى اللحظي - السحابة]\n" + "="*30 + "\n"
-    has_valid_stocks = False
-
-    options_allowed = is_market_open_for_options()
-
-    for symbol in tickers:
-        try:
-            tk = yf.Ticker(symbol)
-            hist = tk.history(period="1d", interval="5m")
-            if hist.empty:
-                hist = tk.history(period="1d")
-            if hist.empty:
-                continue
-            
-            current_price = hist['Close'].iloc[-1]
-            prev_close = hist['Open'].iloc[-1]
-            
-            # فلتر الأسهم الكبرى أكثر من 5$
-            if current_price < 5.0:
-                continue
-                
-            change_pct = ((current_price - prev_close) / prev_close) * 100
-            
-            all_stocks_summary += (f"🔹 سهم {symbol}\n"
-                                   f"   💵 السعر اللحظي: ${current_price:.2f} | التغير: {change_pct:.2f}%\n"
-                                   f"   🎯 الهدف المقترح: ${(current_price * 1.15):.2f}\n"
-                                   f"--------------------\n")
-            has_valid_stocks = True
-            
-            # فحص عقود الخيارات في وقت السوق الرسمي
-            if options_allowed:
-                exp_dates = tk.options
-                if not exp_dates:
-                    continue
-                    
-                opt_chain = tk.option_chain(exp_dates[0])
-                calls = opt_chain.calls
-                
-                target_calls = calls[(calls['strike'] > current_price) & (calls['lastPrice'] >= 0.20) & (calls['lastPrice'] <= 0.80)]
-                
-                if not target_calls.empty:
-                    best_option = target_calls.iloc[0]
-                    strike = best_option['strike']
-                    price = best_option['lastPrice']
-                    ask = best_option.get('ask', price)
-                    
-                    multiplier_tag = ""
-                    if price <= 0.40 and change_pct > 1.5:
-                        multiplier_tag = "\n🚨 **[فرصة ذهبية للتدبيل الكبير - الحقها الآن!]** 🚀"
-
-                    option_msg = (f"🎯 [فرصة عقد خيار Call - سحابة]: سهم {symbol}\n"
-                                  f"🛠️ القرار: عقد رخيص ذو زخم عالي لاستهداف التدبيلة!\n"
-                                  f"📌 سعر التنفيذ (Strike): ${strike}\n"
-                                  f"🏷️ السعر الحالي للعقد (Ask): ${ask:.2f} (آخر سعر: ${price})\n"
-                                  f"🎯 الهدف المستهدف للعقد: $1.00 إلى $2.00{multiplier_tag}")
-                    
-                    opt_cache_key = f"cloud_opt_{symbol}_{strike}_{price}"
-                    send_ntfy_alert(f"فرصة خيارات {symbol}", option_msg, cache_key=opt_cache_key, cooldown_minutes=20)
-                
-        except Exception as e:
-            print(f"Error processing {symbol}: {e}")
-
-    if has_valid_stocks:
-        send_ntfy_alert("ملخص الأسهم الشامل", all_stocks_summary, cache_key="cloud_stocks_summary_main", cooldown_minutes=15)
-
-if __name__ == "__main__":
-    scan_market()
+      - name: Run scanner script
+        run: |
+          python scanner.py
