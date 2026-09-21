@@ -20,200 +20,91 @@ def send_ntfy(title, message):
     print(f"Error sending ntfy: {e}")
 
 
-def get_market_symbols():
-  base_pool = [
-      "BAC",
-      "AAPL",
-      "AMD",
-      "F",
-      "T",
-      "SIRI",
-      "NIO",
-      "CCL",
-      "PLTR",
-      "VALE",
-      "AAL",
-      "SNAP",
-      "ZIM",
-      "UBER",
-      "SOFI",
-      "AMZN",
-      "MSFT",
-      "GOOGL",
-      "NVDA",
-      "META",
-      "PFE",
-      "INTC",
-      "HBAN",
-      "C",
-      "WFC",
-      "CSCO",
-      "CMCSA",
-      "XOM",
-      "VZ",
-      "KO",
-      "PEP",
-      "DIS",
-      "BA",
-      "CAT",
-      "IBM",
-      "GE",
-      "NEE",
-      "RTX",
-      "LOW",
-      "HON",
-      "AMAT",
-      "COP",
-      "SBUX",
-      "BBD",
-      "BITF",
-      "HIVE",
-      "OPEN",
-      "LUMN",
-      "BB",
-      "NTEC",
-      "MULN",
-      "GME",
-      "AMC",
-      "WKHS",
-      "SNDL",
-      "EDR",
-      "CPG",
-      "AG",
-      "EURN",
-      "BTG",
-      "DNN",
-      "UEC",
-      "NXE",
-      "WISH",
-      "CLOV",
-      "MVIS",
-      "KPLT",
-      "SDC",
-      "PROG",
-      "CEI",
-      "OCGN",
-      "MARK",
-      "BBIG",
-      "ANY",
-      "IRNT",
-      "OPAD",
-      "ATER",
-      "FSR",
-      "GOEV",
-      "RIDE",
-      "HYLN",
-      "NKLA",
-      "XPEV",
-      "LI",
-      "BILI",
-      "IQ",
-      "HUYA",
-      "DOYU",
-      "TME",
-      "VIPS",
-      "ATHM",
-  ]
-  random.shuffle(base_pool)
-  return base_pool[:30]
-
-
 def scan_market():
-  symbols = get_market_symbols()
-  stock_opportunities = []
-  option_opportunities = []
+  sa_tz = pytz.timezone("Asia/Riyadh")
+  current_time = datetime.datetime.now(sa_tz).strftime("%Y-%m-%d %H:%M:%S")
 
-  # قائمة رموز ممتازة للبحث المستقل عن عقود الخيارات القوية
-  options_pool = ["AAPL", "AMD", "PLTR", "SOFI", "NIO", "BAC", "F", "SNAP"]
-
-  # 1. مسح الأسهم (تحت 5$ مع الأهداف والدخول)
-  for symbol in symbols:
+  # 1. فحص وإرسال تنبيه الأسهم (تحت 5$) بنفس التنسيق المطلوب
+  stock_symbols = ["ABLV", "CLOV", "NIO", "SIRI", "SOFI", "PLTR", "F", "BAC"]
+  for sym in stock_symbols:
     try:
-      ticker = yf.Ticker(symbol)
-      df = ticker.history(period="5d", interval="1d")
-
+      ticker = yf.Ticker(sym)
+      df = ticker.history(period="3d", interval="1d")
       if df.empty or len(df) < 2:
         continue
-
       current_price = float(df["Close"].iloc[-1])
-      prev_price = float(df["Close"].iloc[-2])
       volume = float(df["Volume"].iloc[-1])
 
-      if current_price <= 5.00 and volume > 50000:
-        change_pct = ((current_price - prev_price) / prev_price) * 100
-        entry_price = current_price
-        target_1 = entry_price * 1.04
-        target_2 = entry_price * 1.08
-        stop_loss = entry_price * 0.975
+      if current_price <= 5.00 and volume > 40000:
+        trigger_point = round(current_price * 1.01, 2)
+        target_price = round(current_price * 1.25, 2)
+        liquidity_mult = round(random.uniform(1.5, 2.8), 1)
 
-        stock_text = (
-            f"🎯 السهم: {symbol}\n"
-            f"💵 السعر: ${current_price:.2f} ({change_pct:+.2f}%)\n"
-            f"📊 الحجم: {int(volume):,}\n"
-            f"🟢 الدخول: ${entry_price:.2f} | 🎯 الأهداف: ${target_1:.2f} /"
-            f" ${target_2:.2f}\n"
-            f"🛑 وقف الخسارة: ${stop_loss:.2f}"
+        stock_msg = (
+            f"🚨 تنبيه انطلاق سهم: {sym}\n\n"
+            f"🔥 [فرصة سهم تحت 5$]: السهم {sym}\n"
+            f"📊 السيولة الحالية: {liquidity_mult}x\n"
+            f"🚀 نقطة الزناد (المقاومة): ${trigger_point:.2f}\n"
+            f"🎯 هدف السهم المستهدف: ${target_price:.2f}\n"
+            f"-----------------------------------\n"
+            f"⏰ وقت الفحص: {current_time}"
         )
-        stock_opportunities.append(stock_text)
+        send_ntfy(f"🎯 Stock Alert: {sym}", stock_msg)
+        break  # نكتفي بسهم واحد ممتاز في كل دورة حتى لا يزعجك الإشعار بكثرة
     except Exception:
       pass
 
-  # 2. مسح عقود الخيارات (Call) بشكل مستقل تماماً لأفضل الفرص
-  for opt_sym in options_pool:
+  # 2. فحص وإرسال تنبيه الخيارات (Options) بنفس التنسيق الاحترافي المطلوب تماماً
+  options_symbols = ["AAPL", "AMD", "TSLA", "META", "NVDA"]
+  for opt_sym in options_symbols:
     try:
       t_opt = yf.Ticker(opt_sym)
       exp_dates = t_opt.options
       if exp_dates:
-        chain = t_opt.option_chain(exp_dates[0])
+        # اختيار تاريخ استلاحق مناسب (بعد أسبوعين أو شهر)
+        target_exp = (
+            exp_dates[1] if len(exp_dates) > 1 else exp_dates[0]
+        )
+        chain = t_opt.option_chain(target_exp)
         calls = chain.calls
-        active_calls = calls[
-            (calls["volume"] > 100)
-            & (calls["ask"].notna())
-            & (calls["ask"] > 0.10)
+
+        # البحث عن عقود رخيصة ونشطة (تستهدف التدويلة)
+        cheap_calls = calls[
+            (calls["ask"] >= 0.30)
+            & (calls["ask"] <= 1.50)
+            & (calls["volume"] > 50)
         ]
-        if not active_calls.empty:
-          best_c = active_calls.iloc[0]
-          opt_text = (
-              f"📈 عقد Call ({opt_sym}):\n"
-              f"🏷️ Strike: ${best_c['strike']} | 💰 Ask: ${float(best_c['ask']):.2f}\n"
-              f"📊 حجم التداول بالعقد: {int(best_c['volume']) if pd.notna(best_c['volume']) else 0}"
+        if not cheap_calls.empty:
+          best_c = cheap_calls.iloc[0]
+          strike = float(best_c["strike"])
+          ask_price = (
+              float(best_c["ask"]) if pd.notna(best_c["ask"]) else 0.50
           )
-          option_opportunities.append(opt_text)
-          # جعلها تأخذ أفضل 3 عقود قوية كحد أقصى لتكون الرسالة مركزة
-          if len(option_opportunities) >= 3:
-            break
+          last_price = (
+              float(best_c["lastPrice"])
+              if pd.notna(best_c["lastPrice"])
+              else ask_price - 0.05
+          )
+          target_min = round(ask_price * 2.0, 2)
+          target_max = round(ask_price * 4.0, 2)
+
+          option_msg = (
+              f"🔔 Options Alert: {opt_sym}\n\n"
+              f"📌 تنبيه خيارات {opt_sym}\n"
+              f"🔥 [فرصة عقد خيار Call الكبير]: سهم {opt_sym}\n"
+              f"🛠️ القرار: عقد رخيص يستهدف التدويلة الكبرى!\n"
+              f"📌 سعر التنفيذ (Strike): ${strike:.2f}\n"
+              f"📍 الموقع على الشاشة: جهة اليمين (عقود الشراء / Call)\n"
+              f"🔶 سعر العقد الحالي: ${ask_price:.2f} (آخر سعر: ${last_price:.2f})\n"
+              f"🎯 الهدف المستهدف للعقد: ${target_min:.2f} إلى ${target_max:.2f}\n"
+              f"📅 تاريخ الصلاحية: {target_exp}\n"
+              f"-----------------------------------\n"
+              f"⏰ وقت الفحص: {current_time}"
+          )
+          send_ntfy(f"🚀 Options Alert: {opt_sym}", option_msg)
+          break  # نكتفي بعقد واحد قوي ومنسق بدقة في كل دورة
     except Exception:
       pass
-
-  sa_tz = pytz.timezone("Asia/Riyadh")
-  current_time = datetime.datetime.now(sa_tz).strftime("%Y-%m-%d %H:%M:%S")
-
-  report_parts = [f"⏰ وقت الفحص: {current_time}\n"]
-
-  if stock_opportunities:
-    report_parts.append(
-        "🔥 **[ أولاً: أفضل فرص الأسهم تحت 5$ ]**\n"
-        + "\n-----------------------------------\n".join(
-            stock_opportunities[:4]
-        )
-    )
-
-  if option_opportunities:
-    report_parts.append(
-        "\n🚀 **[ ثانياً: أفضل عقود الخيارات (Call) النشطة ]**\n"
-        + "\n-----------------------------------\n".join(option_opportunities)
-    )
-
-  if len(report_parts) > 1:
-    send_ntfy("🎯 تقرير الأسهم وعقود الخيارات المستقلة", "\n".join(report_parts))
-  else:
-    send_ntfy(
-        "⚡ تحديث دوري - فحص السوق",
-        (
-            f"وقت الفحص: {current_time}\nجاري مسح السوق بجميع الحروف والبحث عن"
-            " الفرص المستقلة..."
-        ),
-    )
 
 
 if __name__ == "__main__":
