@@ -166,7 +166,6 @@ def scan_market():
       if exp_dates:
         chain = t_opt.option_chain(exp_dates[0])
         calls = chain.calls
-        # اختيار العقود النشطة ذات السيولة العالية وعرض سعر مناسب
         active_calls = calls[
             (calls["volume"] > 100)
             & (calls["ask"].notna())
@@ -180,9 +179,8 @@ def scan_market():
               f"📊 حجم التداول بالعقد: {int(best_c['volume']) if pd.notna(best_c['volume']) else 0}"
           )
           option_opportunities.append(opt_text)
-          if (
-              len(option_opportunities) >= 3
-          ):  جعلها تأخذ أفضل 3 عقود قوية كحد أقصى لتكون الرسالة مركزة
+          # جعلها تأخذ أفضل 3 عقود قوية كحد أقصى لتكون الرسالة مركزة
+          if len(option_opportunities) >= 3:
             break
     except Exception:
       pass
@@ -190,7 +188,6 @@ def scan_market():
   sa_tz = pytz.timezone("Asia/Riyadh")
   current_time = datetime.datetime.now(sa_tz).strftime("%Y-%m-%d %H:%M:%S")
 
-  # تجميع التقارير في رسالة واحدة مرتبة ومستقلة
   report_parts = [f"⏰ وقت الفحص: {current_time}\n"]
 
   if stock_opportunities:
