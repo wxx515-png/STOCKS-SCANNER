@@ -1,21 +1,16 @@
-import yfinance as yf
+ import yfinance as yf
 import pandas as pd
 from datetime import datetime, time
 import pytz
 import requests
 import sys
 import os
-import time as t_lib
 
 # كتم التحذيرات لجعل المخرجات نظيفة
 sys.stderr = open(os.devnull, 'w')
 
 NTFY_TOPIC = "omar_stocks_2026_secure"
 NTFY_TITLE = "رادار الأسهم الأمريكية الشامل والخيارات"
-
-# ذاكرة لتخزين الأسهم التي تم إرسالها مسبقاً خلال الجلسة لمنع التكرار
-SENT_STOCKS_HISTORY = set()
-SENT_OPTION_CACHE = set()
 
 def send_ntfy(message, title=NTFY_TITLE, priority="high", tags=None):
     try:
@@ -78,9 +73,6 @@ def scan_market_and_options():
             if len(collected_stocks) >= 5:
                 break
                 
-            if symbol in SENT_STOCKS_HISTORY:
-                continue
-                
             stock = yf.Ticker(symbol)
             hist = stock.history(period="10d")
             if hist.empty or len(hist) < 5:
@@ -97,8 +89,6 @@ def scan_market_and_options():
             
             trigger_price = recent_high
             target_price = current_price * 2.0
-            
-            SENT_STOCKS_HISTORY.add(symbol)
             
             stock_msg = (
                 f"📈 تنبيه انطلاق سهم: {symbol}\n"
@@ -143,10 +133,6 @@ def scan_market_and_options():
             strike_price = best_call['strike']
             last_price = float(best_call['lastPrice'])
             
-            contract_id = f"{symbol}_{strike_price}_{expirations[0]}"
-            if contract_id in SENT_OPTION_CACHE:
-                continue
-
             prev_price = last_price * 0.90
             target_low = last_price * 2.0
             target_high = last_price * 4.0
@@ -163,18 +149,11 @@ def scan_market_and_options():
                 f"-------------------"
             )
 
-            SENT_OPTION_CACHE.add(contract_id)
             send_ntfy(option_message, title=f"Options Alert: {symbol}", priority="high", tags=["money", "bell"])
             break 
         except Exception:
             continue
 
-def main_loop():
-    print("Full US Market cloud scanner active. Running every 5 minutes...")
-    while True:
-        if check_market_schedule():
-            scan_market_and_options()
-        t_lib.sleep(300)
-
 if __name__ == "__main__":
-    main_loop()
+    if check_market_schedule():
+        scan_market_and_options()
