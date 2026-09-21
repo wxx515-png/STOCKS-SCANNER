@@ -5,7 +5,6 @@ import yfinance as yf
 import pandas as pd
 import pytz
 
-# تم تحديث اسم القناة لتتطابق تماماً مع قناتك النشطة على الجوال
 NTFY_TOPIC = "omar_stocks_2026_secure"
 
 
@@ -138,53 +137,38 @@ def scan_stocks():
       if current_price <= 5.00 and volume > 50000:
         change_pct = ((current_price - prev_price) / prev_price) * 100
 
-        call_info = "غير متوفر عقود قريبة"
+        # حساب المستويات الفنية بدقة (دخول، أهداف، وقف خسارة)
+        entry_price = current_price
+        target_1 = entry_price * 1.04  # هدف أول +4%
+        target_2 = entry_price * 1.08  # هدف ثاني +8%
+        stop_loss = entry_price * 0.975  # وقف خسارة -2.5%
+
+        # جلب خيارات Call مع تفادي الأسعار الصفرية والبحث عن عقد نشط
+        call_info = "عقود الخيار غير متاحة حالياً"
         try:
           exp_dates = ticker.options
           if exp_dates:
             opt_chain = ticker.option_chain(exp_dates[0])
             calls = opt_chain.calls
-            otm_calls = calls[calls["strike"] >= current_price]
-            if not otm_calls.empty:
-              best_call = otm_calls.iloc[0]
+            # تصفية العقود لتكون ذات سعر طلب (Ask) حقيقي أكبر من صفر
+            valid_calls = calls[(calls["strike"] >= current_price) & (calls["ask"] > 0)]
+            if not valid_calls.empty:
+              best_call = valid_calls.iloc[0]
               call_info = (
                   f"Strike: ${best_call['strike']} | Ask:"
                   f" ${best_call['ask']:.2f} | Vol:"
                   f" {int(best_call['volume'] if pd.notna(best_call['volume']) else 0)}"
               )
-        except Exception:
-          pass
-
-        opp_text = (
-            f"🎯 **الفرصة المكتشفة: {symbol}**\n"
-            f"💵 السعر الحالي: ${current_price:.2f} (تغير: {change_pct:+.2f}%)\n"
-            f"📊 حجم التداول: {int(volume):,}\n"
-            f"📈 تحليل الـ Call: {call_info}\n"
-            f"-----------------------------------"
-        )
-        found_opportunities.append(opp_text)
-
-    except Exception as e:
-      print(f"Error processing {symbol}: {e}")
-
-  sa_tz = pytz.timezone("Asia/Riyadh")
-  current_time = datetime.datetime.now(sa_tz).strftime("%Y-%m-%d %H:%M:%S")
-
-  if found_opportunities:
-    full_message = "\n".join(full_message_val := "\n".join(found_opportunities))
-    send_ntfy(
-        "🚀 تقرير صيد الأسهم والخيارات",
-        f"وقت الفحص: {current_time}\n\nتم رصد الفرص التالية:\n\n{full_message_val}",
-    )
-  else:
-    send_ntfy(
-        "⚡ تحديث دوري - فحص السوق",
-        (
-            f"وقت الفحص: {current_time}\nتم فحص عينة واسعة من السوق بجميع"
-            " الحروف. النظام يعمل بانتظام وجاهز للرصد."
-        ),
-    )
-
-
-if __name__ == "__main__":
-  scan_stocks()
+            else:
+              # محاولة أخذ أقرب عقد حتى لو كان الـ Ask يحتاج تقدير
+              otm_calls = calls[calls["strike"] >= current_price]
+              if not otm_calls.empty:
+                best_call = otm_calls.iloc[0]
+                ask_val = (
+                    float(best_call["ask"])
+                    if pd.notna(best_call["ask"]) and best_call["ask"] > 0
+                    else 0.15
+                )
+                call_info = (
+                    f"Strike: ${best_call['strike']} | Ask: ${ask_val:.2f} | Vol:"
+                    f" {int(best_call
