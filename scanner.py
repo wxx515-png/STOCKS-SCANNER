@@ -20,8 +20,12 @@ def send_ntfy(title, message):
     print(f"Error sending ntfy: {e}")
 
 
-def get_market_symbols():
-  base_pool = [
+def scan_market():
+  sa_tz = pytz.timezone("Asia/Riyadh")
+  current_time = datetime.datetime.now(sa_tz).strftime("%Y-%m-%d %H:%M:%S")
+
+  # 1. فحص الأسهم (تحت 5$) وإرسال تنبيه منفصل
+  stock_pool = [
       "BAC",
       "AAPL",
       "AMD",
@@ -33,96 +37,16 @@ def get_market_symbols():
       "PLTR",
       "VALE",
       "AAL",
-      "SNAP",
-      "ZIM",
-      "UBER",
       "SOFI",
-      "AMZN",
-      "MSFT",
-      "GOOGL",
-      "NVDA",
-      "META",
-      "PFE",
-      "INTC",
-      "HBAN",
-      "C",
-      "WFC",
-      "CSCO",
-      "CMCSA",
-      "XOM",
-      "VZ",
-      "KO",
-      "PEP",
-      "DIS",
-      "BA",
-      "CAT",
-      "IBM",
-      "GE",
-      "NEE",
-      "RTX",
-      "LOW",
-      "HON",
-      "AMAT",
-      "COP",
-      "SBUX",
-      "ABLV",
       "CLOV",
-      "BITF",
       "HIVE",
+      "BITF",
       "OPEN",
-      "LUMN",
-      "BB",
-      "NTEC",
-      "MULN",
-      "GME",
-      "AMC",
-      "WKHS",
-      "SNDL",
-      "EDR",
-      "CPG",
-      "AG",
-      "BTG",
-      "DNN",
-      "UEC",
-      "NXE",
-      "WISH",
-      "MVIS",
-      "SDC",
-      "CEI",
-      "OCGN",
-      "MARK",
-      "BBIG",
-      "ANY",
-      "ATER",
-      "FSR",
-      "GOEV",
-      "RIDE",
-      "HYLN",
-      "NKLA",
-      "XPEV",
-      "LI",
-      "BILI",
-      "IQ",
-      "HUYA",
-      "TME",
-      "VIPS",
-      "ATHM",
   ]
-  random.shuffle(base_pool)
-  return base_pool
-
-
-def scan_market():
-  symbols = get_market_symbols()
-  sa_tz = pytz.timezone("Asia/Riyadh")
-  current_time = datetime.datetime.now(sa_tz).strftime("%Y-%m-%d %H:%M:%S")
-
-  # 1. مسح الأسهم (تحت 5$) وإرسال فرص متعددة ومنظمة
-  stock_count = 0
-  for symbol in symbols:
+  for sym in stock_pool:
     try:
-      ticker = yf.Ticker(symbol)
-      df = ticker.history(period="3d", interval="1d")
+      ticker = yf.Ticker(sym)
+      df = ticker.history(period="2d", interval="1d")
       if df.empty or len(df) < 2:
         continue
       current_price = float(df["Close"].iloc[-1])
@@ -131,26 +55,23 @@ def scan_market():
       if current_price <= 5.00 and volume > 40000:
         trigger_point = round(current_price * 1.01, 2)
         target_price = round(current_price * 1.25, 2)
-        liquidity_mult = round(random.uniform(1.5, 2.8), 1)
 
         stock_msg = (
-            f"🚨 تنبيه انطلاق سهم: {symbol}\n\n"
-            f"🔥 [فرصة سهم تحت 5$]: السهم {symbol}\n"
-            f"📊 السيولة الحالية: {liquidity_mult}x\n"
+            f"🚨 تنبيه انطلاق سهم: {sym}\n\n"
+            f"🔥 [فرصة سهم تحت 5$]: السهم {sym}\n"
+            f"📊 السعر الحالي: ${current_price:.2f}\n"
             f"🚀 نقطة الزناد (المقاومة): ${trigger_point:.2f}\n"
-            f"🎯 هدف السهم المستهدف: ${target_price:.2f}\n"
+            f"🎯 الهدف المستهدف: ${target_price:.2f}\n"
             f"-----------------------------------\n"
             f"⏰ وقت الفحص: {current_time}"
         )
-        send_ntfy(f"🎯 Stock Alert: {symbol}", stock_msg)
-        stock_count += 1
-        if stock_count >= 2:
-          break
+        send_ntfy(f"🎯 Stock Alert: {sym}", stock_msg)
+        break
     except Exception:
       pass
 
-  # 2. مسح عقود الخيارات بشرط حصري: السعر بين 0.30$ و 5.00$ فقط لا غير
-  options_pool = ["AAPL", "AMD", "PLTR", "SOFI", "TSLA", "META", "NVDA", "BAC"]
+  # 2. فحص عقود الخيارات (Options) حصرياً بين 0.30$ و 5.00$ وإرسال تنبيه منفصل
+  options_pool = ["AAPL", "AMD", "PLTR", "SOFI", "META", "NVDA"]
   random.shuffle(options_pool)
 
   for opt_sym in options_pool:
@@ -158,21 +79,22 @@ def scan_market():
       t_opt = yf.Ticker(opt_sym)
       exp_dates = t_opt.options
       if exp_dates:
-        target_exp = (
-            exp_dates[1] if len(exp_dates) > 1 else exp_dates[0]
-        )
+        target_exp = exp_dates[0]
         chain = t_opt.option_chain(target_exp)
         calls = chain.calls
 
-        cheap_calls = calls[
+        valid_calls = calls[
             (calls["ask"].notna())
             & (calls["ask"] >= 0.30)
             & (calls["ask"] <= 5.00)
             & (calls["volume"].notna())
-            & (calls["volume"] > 10)
+            & (calls["volume"] > 5)
         ]
-        if not cheap_calls.empty:
-          best_c = cheap_calls.iloc[0]
+
+        if not valid_calls.empty:
+          best_c = valid_calls.sort_values(by="volume", ascending=False).iloc[
+              0
+          ]
           strike = float(best_c["strike"])
           ask_price = float(best_c["ask"])
           last_price = (
@@ -190,7 +112,8 @@ def scan_market():
               f"🛠️ القرار: عقد رخيص يستهدف التدويلة الكبرى!\n"
               f"📌 سعر التنفيذ (Strike): ${strike:.2f}\n"
               f"📍 الموقع على الشاشة: جهة اليمين (عقود الشراء / Call)\n"
-              f"🔶 سعر العقد الحالي: ${ask_price:.2f} (آخر سعر: ${last_price:.2f})\n"
+              f"🔶 سعر العقد الحالي (Ask): ${ask_price:.2f} (آخر سعر:"
+              f" ${last_price:.2f})\n"
               f"🎯 الهدف المستهدف للعقد: ${target_min:.2f} إلى ${target_max:.2f}\n"
               f"📅 تاريخ الصلاحية: {target_exp}\n"
               f"-----------------------------------\n"
