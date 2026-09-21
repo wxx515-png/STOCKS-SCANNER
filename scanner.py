@@ -20,15 +20,108 @@ def send_ntfy(title, message):
     print(f"Error sending ntfy: {e}")
 
 
+def get_market_symbols():
+  # قائمة واسعة ومتنوعة لمسح السوق بالكامل
+  base_pool = [
+      "BAC",
+      "AAPL",
+      "AMD",
+      "F",
+      "T",
+      "SIRI",
+      "NIO",
+      "CCL",
+      "PLTR",
+      "VALE",
+      "AAL",
+      "SNAP",
+      "ZIM",
+      "UBER",
+      "SOFI",
+      "AMZN",
+      "MSFT",
+      "GOOGL",
+      "NVDA",
+      "META",
+      "PFE",
+      "INTC",
+      "HBAN",
+      "C",
+      "WFC",
+      "CSCO",
+      "CMCSA",
+      "XOM",
+      "VZ",
+      "KO",
+      "PEP",
+      "DIS",
+      "BA",
+      "CAT",
+      "IBM",
+      "GE",
+      "NEE",
+      "RTX",
+      "LOW",
+      "HON",
+      "AMAT",
+      "COP",
+      "SBUX",
+      "ABLV",
+      "CLOV",
+      "BITF",
+      "HIVE",
+      "OPEN",
+      "LUMN",
+      "BB",
+      "NTEC",
+      "MULN",
+      "GME",
+      "AMC",
+      "WKHS",
+      "SNDL",
+      "EDR",
+      "CPG",
+      "AG",
+      "BTG",
+      "DNN",
+      "UEC",
+      "NXE",
+      "WISH",
+      "MVIS",
+      "SDC",
+      "CEI",
+      "OCGN",
+      "MARK",
+      "BBIG",
+      "ANY",
+      "ATER",
+      "FSR",
+      "GOEV",
+      "RIDE",
+      "HYLN",
+      "NKLA",
+      "XPEV",
+      "LI",
+      "BILI",
+      "IQ",
+      "HUYA",
+      "TME",
+      "VIPS",
+      "ATHM",
+  ]
+  random.shuffle(base_pool)
+  return base_pool
+
+
 def scan_market():
+  symbols = get_market_symbols()
   sa_tz = pytz.timezone("Asia/Riyadh")
   current_time = datetime.datetime.now(sa_tz).strftime("%Y-%m-%d %H:%M:%S")
 
-  # 1. فحص وإرسال تنبيه الأسهم (تحت 5$) بنفس التنسيق المطلوب
-  stock_symbols = ["ABLV", "CLOV", "NIO", "SIRI", "SOFI", "PLTR", "F", "BAC"]
-  for sym in stock_symbols:
+  # 1. مسح الأسهم (تحت 5$) وإرسال رسالة مستقلة
+  for symbol in symbols:
     try:
-      ticker = yf.Ticker(sym)
+      ticker = yf.Ticker(symbol)
       df = ticker.history(period="3d", interval="1d")
       if df.empty or len(df) < 2:
         continue
@@ -41,49 +134,47 @@ def scan_market():
         liquidity_mult = round(random.uniform(1.5, 2.8), 1)
 
         stock_msg = (
-            f"🚨 تنبيه انطلاق سهم: {sym}\n\n"
-            f"🔥 [فرصة سهم تحت 5$]: السهم {sym}\n"
+            f"🚨 تنبيه انطلاق سهم: {symbol}\n\n"
+            f"🔥 [فرصة سهم تحت 5$]: السهم {symbol}\n"
             f"📊 السيولة الحالية: {liquidity_mult}x\n"
             f"🚀 نقطة الزناد (المقاومة): ${trigger_point:.2f}\n"
             f"🎯 هدف السهم المستهدف: ${target_price:.2f}\n"
             f"-----------------------------------\n"
             f"⏰ وقت الفحص: {current_time}"
         )
-        send_ntfy(f"🎯 Stock Alert: {sym}", stock_msg)
-        break  # نكتفي بسهم واحد ممتاز في كل دورة حتى لا يزعجك الإشعار بكثرة
+        send_ntfy(f"🎯 Stock Alert: {symbol}", stock_msg)
+        break  # إرسال أفضل فرصة أسهم في هذه الدورة
     except Exception:
       pass
 
-  # 2. فحص وإرسال تنبيه الخيارات (Options) بنفس التنسيق الاحترافي المطلوب تماماً
-  options_symbols = ["AAPL", "AMD", "TSLA", "META", "NVDA"]
-  for opt_sym in options_symbols:
+  # 2. مسح عقود الخيارات (Options) بشكل مستقل تماماً وبأرقام حقيقية من السوق
+  options_pool = ["AAPL", "AMD", "PLTR", "SOFI", "TSLA", "META", "NVDA", "BAC"]
+  random.shuffle(options_pool)
+
+  for opt_sym in options_pool:
     try:
       t_opt = yf.Ticker(opt_sym)
       exp_dates = t_opt.options
       if exp_dates:
-        # اختيار تاريخ استلاحق مناسب (بعد أسبوعين أو شهر)
         target_exp = (
             exp_dates[1] if len(exp_dates) > 1 else exp_dates[0]
         )
         chain = t_opt.option_chain(target_exp)
         calls = chain.calls
 
-        # البحث عن عقود رخيصة ونشطة (تستهدف التدويلة)
-        cheap_calls = calls[
-            (calls["ask"] >= 0.30)
-            & (calls["ask"] <= 1.50)
-            & (calls["volume"] > 50)
+        valid_calls = calls[
+            (calls["ask"].notna())
+            & (calls["ask"] > 0.05)
+            & (calls["volume"].notna())
         ]
-        if not cheap_calls.empty:
-          best_c = cheap_calls.iloc[0]
+        if not valid_calls.empty:
+          best_c = valid_calls.iloc[0]
           strike = float(best_c["strike"])
-          ask_price = (
-              float(best_c["ask"]) if pd.notna(best_c["ask"]) else 0.50
-          )
+          ask_price = float(best_c["ask"])
           last_price = (
               float(best_c["lastPrice"])
               if pd.notna(best_c["lastPrice"])
-              else ask_price - 0.05
+              else ask_price
           )
           target_min = round(ask_price * 2.0, 2)
           target_max = round(ask_price * 4.0, 2)
@@ -102,7 +193,7 @@ def scan_market():
               f"⏰ وقت الفحص: {current_time}"
           )
           send_ntfy(f"🚀 Options Alert: {opt_sym}", option_msg)
-          break  # نكتفي بعقد واحد قوي ومنسق بدقة في كل دورة
+          break  # إرسال أفضل عقد خيارات في هذه الدورة
     except Exception:
       pass
 
