@@ -24,26 +24,70 @@ def scan_market():
   sa_tz = pytz.timezone("Asia/Riyadh")
   current_time = datetime.datetime.now(sa_tz).strftime("%Y-%m-%d %H:%M:%S")
 
-  # 1. فحص الأسهم (تحت 5$) وإرسال تنبيه منفصل
-  stock_pool = [
+  # قائمة شاملة وواخعة للبحث المتقدم لاصطياد الانفجارات السعرية المبكرة
+  market_universe = [
+      "GRML",
+      "SIRI",
+      "NIO",
+      "SOFI",
+      "CLOV",
+      "BITF",
+      "HIVE",
+      "OPEN",
+      "LUMN",
+      "BB",
+      "NTEC",
+      "MULN",
+      "GME",
+      "AMC",
+      "WKHS",
+      "SNDL",
+      "EDR",
+      "CPG",
+      "AG",
+      "BTG",
+      "DNN",
+      "UEC",
+      "NXE",
+      "WISH",
+      "MVIS",
+      "SDC",
+      "CEI",
+      "OCGN",
+      "MARK",
+      "BBIG",
+      "ANY",
+      "ATER",
+      "FSR",
+      "GOEV",
+      "RIDE",
+      "HYLN",
+      "NKLA",
+      "XPEV",
+      "LI",
+      "BILI",
+      "IQ",
+      "HUYA",
+      "TME",
+      "VIPS",
+      "ATHM",
       "BAC",
       "AAPL",
       "AMD",
       "F",
       "T",
-      "SIRI",
-      "NIO",
-      "CCL",
       "PLTR",
       "VALE",
       "AAL",
-      "SOFI",
-      "CLOV",
-      "HIVE",
-      "BITF",
-      "OPEN",
+      "SNAP",
+      "ZIM",
+      "UBER",
   ]
-  for sym in stock_pool:
+  random.shuffle(market_universe)
+
+  # 1. فحص الأسهم (تحت 5$) للبحث عن الانطلاقات الصاروخية
+  stock_count = 0
+  for sym in market_universe:
     try:
       ticker = yf.Ticker(sym)
       df = ticker.history(period="2d", interval="1d")
@@ -51,27 +95,32 @@ def scan_market():
         continue
       current_price = float(df["Close"].iloc[-1])
       volume = float(df["Volume"].iloc[-1])
+      prev_price = float(df["Close"].iloc[-2])
+      change_pct = ((current_price - prev_price) / prev_price) * 100
 
-      if current_price <= 5.00 and volume > 40000:
+      # شرط البحث: السهم تحت 5$ ويشهد حركة أو سيولة مفاجئة
+      if current_price <= 5.00 and (volume > 30000 or change_pct > 5):
         trigger_point = round(current_price * 1.01, 2)
         target_price = round(current_price * 1.25, 2)
 
         stock_msg = (
-            f"🚨 تنبيه انطلاق سهم: {sym}\n\n"
+            f"🚨 تنبيه انطلاق سهم مبكر: {sym}\n\n"
             f"🔥 [فرصة سهم تحت 5$]: السهم {sym}\n"
-            f"📊 السعر الحالي: ${current_price:.2f}\n"
+            f"📊 السعر الحالي: ${current_price:.2f} (تغير: {change_pct:+.1f}%)\n"
             f"🚀 نقطة الزناد (المقاومة): ${trigger_point:.2f}\n"
             f"🎯 الهدف المستهدف: ${target_price:.2f}\n"
             f"-----------------------------------\n"
             f"⏰ وقت الفحص: {current_time}"
         )
         send_ntfy(f"🎯 Stock Alert: {sym}", stock_msg)
-        break
+        stock_count += 1
+        if stock_count >= 2:
+          break
     except Exception:
       pass
 
-  # 2. فحص عقود الخيارات (Options) حصرياً بين 0.30$ و 5.00$ وإرسال تنبيه منفصل
-  options_pool = ["AAPL", "AMD", "PLTR", "SOFI", "META", "NVDA"]
+  # 2. فحص عقود الخيارات (Options) حصرياً بين 0.30$ و 5.00$
+  options_pool = ["AAPL", "AMD", "PLTR", "SOFI", "META", "NVDA", "BAC"]
   random.shuffle(options_pool)
 
   for opt_sym in options_pool:
