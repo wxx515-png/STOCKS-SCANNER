@@ -1,4 +1,4 @@
- import yfinance as yf
+import yfinance as yf
 import pandas as pd
 from datetime import datetime, time
 import pytz
@@ -11,9 +11,9 @@ import time as t_lib
 sys.stderr = open(os.devnull, 'w')
 
 NTFY_TOPIC = "omar_stocks_2026_secure"
-NTFY_TITLE = "رادار الأسهم وعقود الخيارات المتجدد"
+NTFY_TITLE = "رادار الأسهم الأمريكية الشامل والخيارات"
 
-# ذاكرة لتخزين الأسهم التي تم إرسالها مسبقاً حتى لا تكرر
+# ذاكرة لتخزين الأسهم التي تم إرسالها مسبقاً خلال الجلسة لمنع التكرار
 SENT_STOCKS_HISTORY = set()
 SENT_OPTION_CACHE = set()
 
@@ -50,18 +50,30 @@ def check_market_schedule():
         return True
     return True
 
-def scan_market_and_options():
-    stocks_pool = [
-        'SIRI', 'NOK', 'HBAN', 'F', 'VALE', 'SNDL', 'AMC', 'BB', 'NIO',
-        'ZIM', 'CPG', 'PBR', 'EURN', 'GGB', 'ITUB', 'TEVA', 'LUMN', 
-        'AAL', 'PLTR', 'OPEN', 'SOFI', 'CLOV', 'WKHS', 'WISH', 'CEI', 
-        'BBIG', 'MMAT', 'ANY', 'SDC', 'ATER', 'OCGN', 'SPCE', 'MULN',
-        'SNAP', 'XSPA', 'TAL', 'EDU', 'RIOT', 'MARA', 'BITF', 'HUT'
-    ]
+def get_dynamic_us_market_symbols():
+    try:
+        url = "https://raw.githubusercontent.com/rreichel3/US-Stock-Symbols/main/all/all_tickers.txt"
+        response = requests.get(url, timeout=10)
+        if response.status_code == 200:
+            symbols = [line.strip().upper() for line in response.text.splitlines() if line.strip() and len(line.strip()) <= 5]
+            clean_symbols = [s for s in symbols if s.isalpha()]
+            return clean_symbols[:500]
+    except Exception:
+        pass
     
+    return ['SIRI', 'NOK', 'HBAN', 'F', 'VALE', 'SNDL', 'AMC', 'BB', 'NIO',
+            'ZIM', 'CPG', 'PBR', 'EURN', 'GGB', 'ITUB', 'TEVA', 'LUMN', 
+            'AAL', 'PLTR', 'OPEN', 'SOFI', 'CLOV', 'WKHS', 'WISH', 'CEI', 
+            'BBIG', 'MMAT', 'ANY', 'SDC', 'ATER', 'OCGN', 'SPCE', 'MULN',
+            'SNAP', 'XSPA', 'TAL', 'EDU', 'RIOT', 'MARA', 'BITF', 'HUT',
+            'LCID', 'PLUG', 'FCEL', 'CHPT', 'BLNK', 'WKHS', 'RIDE']
+
+def scan_market_and_options():
+    # 1. مسح الأسهم من كامل السوق الأمريكي ديناميكياً
+    market_pool = get_dynamic_us_market_symbols()
     collected_stocks = []
     
-    for symbol in stocks_pool:
+    for symbol in market_pool:
         try:
             if len(collected_stocks) >= 5:
                 break
@@ -101,10 +113,10 @@ def scan_market_and_options():
             continue
 
     if collected_stocks:
-        final_stocks_message = "🟢 قائمة أفضل 5 أسهم جديدة (سيولة وزخم):\n\n" + "\n".join(collected_stocks)
-        send_ntfy(final_stocks_message, title="تنبيهات الأسهم المتجددة (تحت 5$)", priority="high", tags=["chart", "rocket"])
+        final_stocks_message = "🟢 قائمة أفضل 5 أسهم جديدة من السوق الأمريكي (سيولة وزخم):\n\n" + "\n".join(collected_stocks)
+        send_ntfy(final_stocks_message, title="رادار الأسهم الأمريكية (تحت 5$)", priority="high", tags=["chart", "rocket"])
 
-    # فحص عقد الخيارات الأفضل
+    # 2. فحص عقد الخيارات الأفضل بشكل منفصل
     options_pool = ['AAPL', 'TSLA', 'NVDA', 'AMD', 'AMZN', 'META', 'MSFT', 'PLTR', 'SOFI', 'AAL']
     
     for symbol in options_pool:
@@ -158,7 +170,7 @@ def scan_market_and_options():
             continue
 
 def main_loop():
-    print("Cloud scanner active. Running every 5 minutes...")
+    print("Full US Market cloud scanner active. Running every 5 minutes...")
     while True:
         if check_market_schedule():
             scan_market_and_options()
