@@ -5,8 +5,7 @@ import yfinance as yf
 import pandas as pd
 import pytz
 
-# إعدادات الإشعارات عبر ntfy.sh (يمكنك تغيير اسم القناة إذا رغبت)
-NTFY_TOPIC = "stocks-scanner-pro-omartrade"  # تأكد من تطابقه مع قناتك على ntfy.sh
+NTFY_TOPIC = "stocks-scanner-pro-omartrade"
 
 
 def send_ntfy(title, message):
@@ -22,8 +21,6 @@ def send_ntfy(title, message):
 
 
 def get_market_symbols():
-  """جلب قائمة واسعة وشاملة من الرموز من مختلف قطاعات السوق لتفادي حصرها في حرف معين"""
-  # قائمة موسعة تمثل عينة ديناميكية واسعة من السوق الأمريكي بمختلف الحروف والقطاعات
   base_pool = [
       "BAC",
       "AAPL",
@@ -68,7 +65,6 @@ def get_market_symbols():
       "AMAT",
       "COP",
       "SBUX",
-      "IBM",
       "BBD",
       "BITF",
       "HIVE",
@@ -79,14 +75,12 @@ def get_market_symbols():
       "MULN",
       "GME",
       "AMC",
-      "BBBY",
       "WKHS",
       "SNDL",
       "EDR",
       "CPG",
       "AG",
       "EURN",
-      "CDEV",
       "BTG",
       "DNN",
       "UEC",
@@ -105,7 +99,6 @@ def get_market_symbols():
       "IRNT",
       "OPAD",
       "ATER",
-      "SDC",
       "FSR",
       "GOEV",
       "RIDE",
@@ -121,10 +114,8 @@ def get_market_symbols():
       "VIPS",
       "ATHM",
   ]
-
-  # إضافة عينة عشوائية مختلطة لتنويع الفحص في كل مرة يعمل فيها السكريبت
   random.shuffle(base_pool)
-  return base_pool[:30]  # فحص 30 سهم قوي ونشط في كل دورة لتفادي حظر الطلبات
+  return base_pool[:30]
 
 
 def scan_stocks():
@@ -143,19 +134,15 @@ def scan_stocks():
       prev_price = float(df["Close"].iloc[-2])
       volume = float(df["Volume"].iloc[-1])
 
-      # الشرط الأساسي: السعر تحت 5 دولار وسيولة معتبرة
-      if current_price <= 5.00 and volume > 100000:
-        # حساب التغير اليومي والزخم
+      if current_price <= 5.00 and volume > 50000:
         change_pct = ((current_price - prev_price) / prev_price) * 100
 
-        # جلب خيارات Call إن وجدت
         call_info = "غير متوفر عقود قريبة"
         try:
           exp_dates = ticker.options
           if exp_dates:
             opt_chain = ticker.option_chain(exp_dates[0])
             calls = opt_chain.calls
-            # البحث عن عقد Call مناسب قريب من السعر (At-the-money)
             otm_calls = calls[calls["strike"] >= current_price]
             if not otm_calls.empty:
               best_call = otm_calls.iloc[0]
@@ -179,15 +166,26 @@ def scan_stocks():
     except Exception as e:
       print(f"Error processing {symbol}: {e}")
 
+  # الحصول على التوقيت الحالي لتضمينه في التقرير الدوري
+  sa_tz = pytz.timezone("Asia/Riyadh")
+  current_time = datetime.datetime.now(sa_tz).strftime("%Y-%m-%d %H:%M:%S")
+
   if found_opportunities:
     full_message = "\n".join(found_opportunities)
     send_ntfy(
-        "🚀 تقرير صيد الأسهم والخيارات (تحت 5$)",
-        f"تم رصد الفرص التالية بناءً على الشروط المحددة:\n\n{full_message}",
+        "🚀 تقرير صيد الأسهم والخيارات",
+        f"وقت الفحص: {current_time}\n\nتم رصد الفرص التالية:\n\n{full_message}",
     )
   else:
-    # إشعار دوري خفيف يؤكد أن السكريبت يعمل ويبحث في السوق بالكامل
-    print("تم فحص السوق بالكامل، لم يتم تطابق الشروط بدقة في هذه الدورة.")
+    # إشعار دوري كل 5 دقائق يؤكد أن السيرفر يعمل والفحص شامل لجميع الحروف
+    send_ntfy(
+        "⚡ تحديث دوري - فحص السوق",
+        (
+            f"وقت الفحص: {current_time}\nتم فحص عينة واسعة من السوق الأمريكي"
+            " بجميع الحروف. لا توجد أسهم مطابقة للشروط الصارمة حالياً، وسيتم"
+            " إعادة الفحص في الدورة القادمة."
+        ),
+    )
 
 
 if __name__ == "__main__":
