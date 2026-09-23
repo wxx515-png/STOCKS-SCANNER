@@ -24,8 +24,6 @@ def scan_market():
   sa_tz = pytz.timezone("Asia/Riyadh")
   current_time = datetime.datetime.now(sa_tz).strftime("%Y-%m-%d %H:%M:%S")
 
-  # قائمة ديناميكية واسعة جداً ومتجددة لعينة عشوائية من السوق الحر
-  # (تضمن عدم وجود أسهم ثابتة وتتغير في كل عملية فحص)
   general_pool = [
       "GRML",
       "SIRI",
@@ -85,21 +83,15 @@ def scan_market():
       "CGC",
       "TLRY",
       "SENS",
-      "BBBYQ",
       "KOSS",
-      "TRKA",
       "SPCE",
       "VERU",
       "PETS",
-      "Mmat",
-      "BETS",
-      "PRTY",
   ]
   random.shuffle(general_pool)
 
-  # 1. فلتر الأسهم الصافية (تحت 5$ وبداية حركة إيجابية حقيقية)
-  stock_found = False
-  for sym in general_pool[:20]:  # فحص عينة متجددة سريعة في كل مرة
+  # 1. Stock Filter (< $5)
+  for sym in general_pool[:20]:
     try:
       ticker = yf.Ticker(sym)
       df = ticker.history(period="2d", interval="1d")
@@ -114,22 +106,20 @@ def scan_market():
         target_price = round(current_price * 1.25, 2)
 
         stock_msg = (
-            f"🚨 [فلتر صافي] تنبيه سهم متحرك: {sym}\n\n"
-            f"🔥 السعر تحت 5$: {sym}\n"
-            f"📊 السعر الحالي: ${current_price:.2f} (تغير: {change_pct:+.1f}%)\n"
-            f"🚀 نقطة المقاومة (الزناد): ${trigger_point:.2f}\n"
-            f"🎯 الهدف المستهدف: ${target_price:.2f}\n"
-            f"-----------------------------------\n"
-            f"⏰ وقت الفحص: {current_time}"
+            f"Stock Alert: {sym}\n\n"
+            f"Symbol: {sym}\n"
+            f"Price: ${current_price:.2f} (Change: {change_pct:+.1f}%)\n"
+            f"Trigger: ${trigger_point:.2f}\n"
+            f"Target: ${target_price:.2f}\n"
+            f"-------------------\n"
+            f"Time: {current_time}"
         )
-        send_ntfy(f"🎯 Stock Filter: {sym}", stock_msg)
-        stock_found = True
+        send_ntfy(f"Stock Filter: {sym}", stock_msg)
         break
     except Exception:
       pass
 
-  # 2. فلتر عقود الخيارات الصافية (Call) بين 0.30$ و 5.00$ من السوق الحر
-  option_found = False
+  # 2. Options Filter (Call $0.30 - $5.00)
   random.shuffle(general_pool)
   for opt_sym in general_pool[:10]:
     try:
@@ -154,6 +144,20 @@ def scan_market():
           target_max = round(ask_price * 4.0, 2)
 
           option_msg = (
-              f"🔔 [فلتر صافي] خيار Call نشط: {opt_sym}\n\n"
-              f"📌 رمز السهم: {opt_sym}\n"
-              f"📌 سعر التنف�
+              f"Option Alert: {opt_sym}\n\n"
+              f"Symbol: {opt_sym}\n"
+              f"Strike: ${strike:.2f}\n"
+              f"Ask Price: ${ask_price:.2f}\n"
+              f"Target: ${target_min:.2f} to ${target_max:.2f}\n"
+              f"Expiry: {target_exp}\n"
+              f"-------------------\n"
+              f"Time: {current_time}"
+          )
+          send_ntfy(f"Option Filter: {opt_sym}", option_msg)
+          break
+    except Exception:
+      pass
+
+
+if __name__ == "__main__":
+  scan_market()
