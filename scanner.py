@@ -1,117 +1,117 @@
-import datetime
+from datetime import datetime
 import time
-import pandas as pd
+import pytz
 import requests
 import yfinance as yf
-import pytz
 
 NTFY_TOPIC = "omar_stocks_2026_secure"
+MAX_CONTRACT_PRICE = 2.50
+MIN_VOLUME = 50
 
 
-def send_ntfy(title, msg):
-  url = "https://ntfy.sh/" + NTFY_TOPIC
+def get_us_today_date():
+  us_tz = pytz.timezone("America/New_York")
+  return datetime.now(us_tz).strftime("%Y-%m-%d")
+
+
+def get_active_market_tickers():
+  url = "https://query1.finance.yahoo.com/v1/finance/screener/predefined/saved?formatted=false&lang=en-US&region=US&scrIds=most_actives&count=100"
+  headers = {"User-Agent": "Mozilla/5.0"}
   try:
-    response = requests.post(
-        url,
-        data=msg.encode("utf-8"),
-        headers={"Title": title.encode("utf-8"), "Priority": "high"},
-    )
-    print(f"نتيجة إرسال {title}: {response.status_code}")
+    response = requests.get(url, headers=headers, timeout=10)
+    data = response.json()
+    quotes = data["finance"]["result"][0]["quotes"]
+    tickers = [q["symbol"] for q in quotes if "." not in q["symbol"]]
+    return tickers
   except Exception as e:
-    print(f"خطأ في إرسال الإشعار: {e}")
+    print(f"Error fetching tickers: {e}")
+    return []
 
 
-def scan_options_market():
-  sa_tz = pytz.timezone("Asia/Riyadh")
-  now_sa = datetime.datetime.now(sa_tz)
-  t_now = now_sa.strftime("%H:%M:%S %d-%m-%Y")
+def send_ntfy_alert(
+    symbol, contract_type, strike, ask_price, last_price, exp_date
+):
+  target_low = round(ask_price * 2, 2)
+  target_high = round(ask_price * 4, 2)
+  now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
-  # التحقق من الوقت: من 4 عصراً (16:00) إلى 11 مساءً (23:00)
-  current_hour = now_sa.hour
-  if not (16 <= current_hour < 23):
-    print(
-        f"--- الوقت الحالي ({now_sa.strftime('%H:%M:%S')}) خارج فترة العمل"
-        " المحددة (من 4 عصراً إلى 11 مساءً) ---"
+  if contract_type == "Call":
+    side_text = "جهة اليمين (عقود الشراء / Call)"
+  else:
+    side_text = "جهة اليسار (عقود البيع / Put)"
+
+  title = f"Options Alert: {symbol}"
+  message = (
+      f"📌 تنبيه خيارات {symbol}\n\n"
+      f"🔥 [فرصة عقد خيار {contract_type} 0DTE]: سهم {symbol}\n"
+      f"🛠 القرار: عقد رخيص ينتهي اليوم ويستهدف التدبيلة!\n"
+      f"📌 سعر التنفيذ (Strike): ${strike:.2f}\n"
+      f"📍 الموقع على الشاشة: {side_text}\n"
+      f"💰 سعر العقد الحالي (Ask): ${ask_price:.2f} (آخر سعر:"
+      f" ${last_price:.2f})\n"
+      f"🎯 الهدف المستهدف للعقد: ${target_low:.2f} إلى ${target_high:.2f}\n"
+      f"📅 تاريخ الصلاحية: {exp_date}\n"
+      f"----------\n"
+      f"⏰ وقت الفحص: {now_str}"
+  )
+
+  try:
+    requests.post(
+        f"https://ntfy.sh/{NTFY_TOPIC}",
+        data=message.encode("utf-8"),
+        headers={
+            "Title": title,
+            "Priority": "high",
+            "Tags": "chart_with_upwards_trend",
+        },
+        timeout=10,
     )
-    return
+    print(f"Alert sent: {symbol} ({contract_type}) @ ${ask_price}")
+  except Exception as e:
+    print(f"Failed to send alert: {e}")
 
-  pool = [
-      "BAC",
-      "PLTR",
-      "AAPL",
-      "TSLA",
-      "NVDA",
-      "AMZN",
-      "META",
-      "AMD",
-      "MSFT",
-      "GOOGL",
-      "SIRI",
-      "NIO",
-      "SOFI",
-      "CLOV",
-      "BITF",
-      "HIVE",
-      "OPEN",
-      "LUMN",
-      "BB",
-      "SNDL",
-      "SPCE",
-  ]
 
-  print(f"--- بدء دورة فحص عقود الخيارات: {t_now} ---")
+def scan_market():
+  today_us = get_us_today_date()
+  print(f"Scanning market for 0DTE options on date: {today_us}")
 
-  for sym in pool:
+  tickers = get_active_market_tickers()
+  print(f"Fetched {len(tickers)} active tickers...")
+
+  for symbol in tickers:
     try:
-      tk = yf.Ticker(sym)
-      exps = tk.options
+      stock = yf.Ticker(symbol)
+      expirations = stock.options
 
-      if exps:
-        chain = tk.option_chain(exps[0])
-        calls = chain.calls
+      if today_us not in expirations:
+        continue
 
-        valid = calls[
-            (calls["ask"].notna())
-            & (calls["ask"] > 0.05)
-            & (calls["ask"] <= 2.00)
+      chain = stock.option_chain(today_us)
+
+      for opt_type, df in [("Call", chain.calls), ("Put", chain.puts)]:
+        if df.empty:
+          continue
+
+        filtered = df[
+            (df["ask"] > 0.05)
+            & (df["ask"] <= MAX_CONTRACT_PRICE)
+            & (df["volume"] >= MIN_VOLUME)
         ]
 
-        if not valid.empty:
-          row = valid.iloc[0]
-          strike = float(row["strike"])
-          ask = float(row["ask"])
-          last_price = (
-              float(row["lastPrice"])
-              if "lastPrice" in row and not pd.isna(row["lastPrice"])
-              else ask
+        for _, row in filtered.iterrows():
+          send_ntfy_alert(
+              symbol=symbol,
+              contract_type=opt_type,
+              strike=row["strike"],
+              ask_price=row["ask"],
+              last_price=row["lastPrice"],
+              exp_date=today_us,
           )
-          t1 = ask * 2.0
-          t2 = ask * 4.0
+          time.sleep(0.5)
 
-          msg_opt = (
-              f"📌 تنبيه خيارات {sym}\n\n"
-              f"🔥 [فرصة عقد خيار Call الكبير]: سهم {sym}\n"
-              "🛠️ القرار: عقد رخيص يستهدف التدويلة الكبرى!\n"
-              f"📌 سعر التنفيذ (Strike): ${strike:.2f}\n"
-              "📍 الموقع على الشاشة: جهة اليمين (عقود الشراء / Call)\n"
-              f"💰 سعر العقد الحالي (Ask): ${ask:.2f} (آخر سعر: ${last_price:.2f})\n"
-              f"🎯 الهدف المستهدف للعقد: ${t1:.2f} إلى ${t2:.2f}\n"
-              f"📅 تاريخ الصلاحية: {exps[0]}\n"
-              "-----------------------------\n"
-              f"⏰ وقت الفحص: {t_now}"
-          )
-
-          send_ntfy(f"Options Alert: {sym}", msg_opt)
-          print(f"تم إرسال ونشر عقد خيار لـ: {sym} بنجاح")
-
-      time.sleep(0.3)
-
-    except Exception as e:
-      print(f"خطأ في سهم {sym}: {e}")
-      pass
-
-  print("--- انتهت دورة فحص العقود ---")
+    except Exception:
+      continue
 
 
 if __name__ == "__main__":
-  scan_options_market()
+  scan_market()
