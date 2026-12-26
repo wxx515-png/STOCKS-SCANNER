@@ -1,2 +1,3 @@
 ticker,rank_1_4,route,score,reason
-SAMPLE,1,UP,12.5,OK
+PMI,4,UP,52.0,OK
+SOAR,1,UP,37.9,OK
