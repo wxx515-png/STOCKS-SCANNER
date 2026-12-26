@@ -1,1 +1,23 @@
 
+[
+  {
+    "ticker": "PMI",
+    "gap_pct": 12.5,
+    "rvol": 2.4,
+    "option_spread": 0.04,
+    "has_active_chain": true,
+    "has_dilution_f1": false,
+    "is_reverse_split": false,
+    "contract_price": 1.8
+  },
+  {
+    "ticker": "SOAR",
+    "gap_pct": 8.2,
+    "rvol": 1.9,
+    "option_spread": 0.05,
+    "has_active_chain": true,
+    "has_dilution_f1": false,
+    "is_reverse_split": false,
+    "contract_price": 1.2
+  }
+]
