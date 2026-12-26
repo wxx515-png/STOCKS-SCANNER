@@ -2,31 +2,42 @@ name: Stock Scanner Cron
 
 on:
   schedule:
-    - cron: "*/15 * * * *"
+    - cron: "*/15 13-21 * * 1-5"
   workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
-  scan:
+  run-scanner:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
+      - name: Setup Python
+        uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
+      - name: Fetch open market ticks
+        env:
+          OPEN_MARKET_FEED_URL: ${{ secrets.OPEN_MARKET_FEED_URL }}
+          MARKET_API_KEY: ${{ secrets.MARKET_API_KEY }}
+          MAX_CONTRACT_PRICE: "3.0"
+        run: python fetch_open_market.py
+
       - name: Run ranking engine
-        run: |
-          python -c "from ranking_engine_v2 import run_engine; run_engine('data/open_market_ticks.json', 'out/rank_live.json')"
+        run: python -c "from ranking_engine_v2 import run_engine; run_engine('data/open_market_ticks.json')"
 
       - name: Commit outputs
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f out/rank_live.json
+          if [ -f data/open_market_ticks.json ]; then
+            git add -f data/open_market_ticks.json
+          fi
           if ! git diff --staged --quiet; then
             git commit -m "chore: update rank_live outputs"
             git push
