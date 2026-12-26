@@ -1,16 +1,1 @@
-[
-  {
-    "ticker": "PMI",
-    "rank_1_4": 4,
-    "route": "UP",
-    "score": 52.0,
-    "reason": "OK"
-  },
-  {
-    "ticker": "SOAR",
-    "rank_1_4": 1,
-    "route": "UP",
-    "score": 37.9,
-    "reason": "OK"
-  }
-]
+[]
