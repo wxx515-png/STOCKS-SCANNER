@@ -6,30 +6,79 @@
   <title>CommandHub Live</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
-    :root { --bg:#0b1020; --card:#131b33; --line:#26335c; --txt:#e8eefc; --mut:#9fb0d9; --ok:#22c55e; --warn:#f59e0b; --acc:#38bdf8; }
-    *{box-sizing:border-box} body{margin:0;font-family:system-ui,Segoe UI,Tahoma,sans-serif;background:var(--bg);color:var(--txt);padding:16px}
-    .top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
-    .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:14px}
-    .card,.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
-    .lbl{color:var(--mut);font-size:12px}.val{font-size:20px;font-weight:700;margin-top:4px}
-    .controls{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
-    input,select,button{background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px}
-    button{cursor:pointer;background:#1b2a52}
-    .grid{display:grid;grid-template-columns:1fr;gap:14px}
-    table{width:100%;border-collapse:collapse;font-size:14px}
-    th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:right}
-    th{color:var(--mut);cursor:pointer;user-select:none}
-    .tag{padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600}
-    .up{background:rgba(34,197,94,.18);color:#86efac}.other{background:rgba(245,158,11,.18);color:#fcd34d}
+    :root {
+      --bg: #0b1020;
+      --card: #131b33;
+      --line: #26335c;
+      --txt: #e8eefc;
+      --mut: #9fb0d9;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --acc: #38bdf8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Tahoma, sans-serif;
+      background: var(--bg);
+      color: var(--txt);
+      padding: 16px;
+    }
+    .top {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .card, .box {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .lbl { color: var(--mut); font-size: 12px; }
+    .val { font-size: 20px; font-weight: 700; margin-top: 4px; }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    input, select, button {
+      background: var(--card);
+      color: var(--txt);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 14px;
+    }
+    button { cursor: pointer; background: #1b2a52; }
+    button:hover { background: #23386b; }
+    .grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { padding: 9px 8px; border-bottom: 1px solid var(--line); text-align: right; }
+    th { color: var(--mut); }
+    .tag { padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+    .up { background: rgba(34, 197, 94, 0.18); color: #86efac; }
+    .other { background: rgba(245, 158, 11, 0.18); color: #fcd34d; }
+    .note { color: var(--mut); font-size: 12px; margin-top: 8px; }
   </style>
 </head>
 <body>
   <div class="top">
     <div>
       <h2 style="margin:0">CommandHub Live</h2>
-      <div id="meta" style="color:var(--mut);font-size:12px">المصدر: out/rank_live.json</div>
+      <div id="meta" class="note" style="margin-top:2px">المصدر: out/rank_live.json</div>
     </div>
-    <button onclick="loadData()">تحديث الآن</button>
+    <button type="button" onclick="loadData()">تحديث الآن</button>
   </div>
 
   <div class="cards">
@@ -40,10 +89,11 @@
   </div>
 
   <div class="controls">
-    <input id="q" placeholder="ابحث برمز..." oninput="render()" />
+    <input id="q" type="text" placeholder="ابحث برمز..." oninput="render()" />
     <select id="dirFilter" onchange="render()">
       <option value="ALL">كل المسارات</option>
       <option value="UP">UP فقط</option>
+      <option value="DOWN">DOWN فقط</option>
     </select>
     <select id="sortBy" onchange="render()">
       <option value="score">ترتيب: الأعلى درجة</option>
@@ -53,36 +103,152 @@
   </div>
 
   <div class="grid">
-    <div class="box"><canvas id="scoreChart" height="120"></canvas></div>
+    <div class="box">
+      <canvas id="scoreChart" height="120"></canvas>
+    </div>
     <div class="box" style="overflow:auto">
       <table>
         <thead>
           <tr>
-            <th>#</th><th>الرمز</th><th>الترتيب</th><th>المسار</th><th>الدرجة</th><th>السبب</th>
+            <th>#</th>
+            <th>الرمز</th>
+            <th>الترتيب</th>
+            <th>المسار</th>
+            <th>الدرجة</th>
+            <th>السبب / القراءة</th>
           </tr>
         </thead>
         <tbody id="rows"></tbody>
       </table>
+      <div id="emptyMsg" class="note" style="display:none">لا توجد بيانات مطابقة أو الملف فارغ.</div>
     </div>
   </div>
 
 <script>
-let rawData = [], chart;
+let rawData = [];
+let chart = null;
 
-function num(v, d=0){ const n = Number(v); return Number.isFinite(n) ? n : d; }
-
-async function loadData(){
-  try{
-    const res = await fetch('out/rank_live.json?t=' + Date.now());
-    const json = await res.json();
-    rawData = Array.isArray(json) ? json : (json.items || json.rows || json.data || []);
-    document.getElementById('meta').textContent = 'المصدر: out/rank_live.json | آخر جلب: ' + new Date().toLocaleTimeString('ar-SA');
-    render();
-  }catch(e){
-    document.getElementById('meta').textContent = 'تعذر قراءة out/rank_live.json: ' + e.message;
-  }
+function num(v, fallback = 0) {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : fallback;
 }
 
-function render(){
+function parseCsv(text) {
+  const lines = text.trim().split(/\r?\n/).filter(Boolean);
+  if (lines.length < 2) return [];
+  const headers = lines[0].split(',').map(h => h.trim().toLowerCase());
+  return lines.slice(1).map(line => {
+    const cols = line.split(',').map(c => c.trim());
+    const obj = {};
+    headers.forEach((h, i) => { obj[h] = cols[i] ?? ''; });
+    return obj;
+  });
+}
+
+async function loadData() {
+  const metaEl = document.getElementById('meta');
+  try {
+    const res = await fetch('out/rank_live.json?t=' + Date.now());
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const json = await res.json();
+    rawData = Array.isArray(json)
+      ? json
+      : (json.items || json.rows || json.data || json.results || []);
+    metaEl.textContent = 'المصدر: out/rank_live.json | آخر جلب: ' + new Date().toLocaleTimeString('ar-SA');
+  } catch (errJson) {
+    try {
+      const resCsv = await fetch('out/rank_live.csv?t=' + Date.now());
+      if (!resCsv.ok) throw new Error('HTTP ' + resCsv.status);
+      const txt = await resCsv.text();
+      rawData = parseCsv(txt);
+      metaEl.textContent = 'المصدر: out/rank_live.csv | آخر جلب: ' + new Date().toLocaleTimeString('ar-SA');
+    } catch (errCsv) {
+      rawData = [];
+      metaEl.textContent = 'تعذر قراءة out/rank_live.json أو CSV: ' + errJson.message;
+    }
+  }
+  render();
+}
+
+function buildNote(item) {
+  const base = item.reason ?? item.status ?? item.signal ?? item.note ?? '';
+  const score = num(item.score ?? item.rating, 0);
+  const momentum = score >= 75 ? 'زخم قوي' : score >= 50 ? 'زخم متوسط' : 'زخم ضعيف';
+  return base ? `${base} — ${momentum}` : momentum;
+}
+
+function render() {
   const q = document.getElementById('q').value.trim().toUpperCase();
-  const dir = document.getElementById('d
+  const dir = document.getElementById('dirFilter').value;
+  const sortBy = document.getElementById('sortBy').value;
+
+  const list = rawData
+    .filter(x => {
+      const sym = String(x.symbol ?? x.ticker ?? '').toUpperCase();
+      const d = String(x.direction ?? x.trend ?? x.side ?? '').toUpperCase();
+      if (q && !sym.includes(q)) return false;
+      if (dir !== 'ALL' && d !== dir) return false;
+      return true;
+    })
+    .sort((a, b) => {
+      if (sortBy === 'rank') return num(a.rank, 9999) - num(b.rank, 9999);
+      if (sortBy === 'symbol') return String(a.symbol ?? a.ticker ?? '').localeCompare(String(b.symbol ?? b.ticker ?? ''));
+      return num(b.score ?? b.rating, -1) - num(a.score ?? a.rating, -1);
+    });
+
+  const scores = list.map(x => num(x.score ?? x.rating, 0));
+  const upCount = list.filter(x => String(x.direction ?? x.trend ?? x.side ?? '').toUpperCase() === 'UP').length;
+
+  document.getElementById('cCount').textContent = String(list.length);
+  document.getElementById('cMax').textContent = scores.length ? Math.max(...scores).toFixed(1) : '-';
+  document.getElementById('cAvg').textContent = scores.length ? (scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(1) : '-';
+  document.getElementById('cUp').textContent = String(upCount);
+
+  const tbody = document.getElementById('rows');
+  const emptyMsg = document.getElementById('emptyMsg');
+  emptyMsg.style.display = list.length ? 'none' : 'block';
+
+  tbody.innerHTML = list.map((x, i) => {
+    const sym = String(x.symbol ?? x.ticker ?? '-');
+    const d = String(x.direction ?? x.trend ?? x.side ?? '-');
+    const cls = d.toUpperCase() === 'UP' ? 'up' : 'other';
+    const sc = num(x.score ?? x.rating, 0).toFixed(1);
+    return `<tr>
+      <td>${i + 1}</td>
+      <td><strong>${sym}</strong></td>
+      <td>${x.rank ?? '-'}</td>
+      <td><span class="tag ${cls}">${d}</span></td>
+      <td>${sc}</td>
+      <td>${buildNote(x)}</td>
+    </tr>`;
+  }).join('');
+
+  const labels = list.map(x => String(x.symbol ?? x.ticker ?? '?'));
+  if (chart) chart.destroy();
+  const ctx = document.getElementById('scoreChart').getContext('2d');
+  chart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{
+        label: 'الدرجة (Score)',
+        data: scores,
+        backgroundColor: '#38bdf8',
+        borderRadius: 6
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { labels: { color: '#e8eefc' } } },
+      scales: {
+        x: { ticks: { color: '#e8eefc' }, grid: { color: '#26335c' } },
+        y: { ticks: { color: '#e8eefc' }, grid: { color: '#26335c' } }
+      }
+    }
+  });
+}
+
+loadData();
+</script>
+</body>
+</html>
