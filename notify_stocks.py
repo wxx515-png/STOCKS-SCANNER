@@ -3,11 +3,50 @@ import os
 from pathlib import Path
 from urllib.request import Request, urlopen
 
+try:
+    import yfinance as yf
+except Exception:
+    yf = None
+
 SIGNAL_AR = {
     "BREAKOUT": "🚀 اختراق",
     "ENTER": "🟢 دخول",
     "WATCH": "👀 مراقبة",
 }
+
+
+def calc_macd_5m(ticker: str):
+    """Return (label_ar, bonus_points) using 5m candles including pre/post market."""
+    if yf is None:
+        return "غير متاح", 0
+    try:
+        df = yf.Ticker(ticker).history(period="5d", interval="5m", prepost=True)
+        if df is None or len(df) < 35:
+            return "بيانات غير كافية", 0
+        close = df["Close"].dropna()
+        if len(close) < 35:
+            return "بيانات غير كافية", 0
+
+        ema12 = close.ewm(span=12, adjust=False).mean()
+        ema26 = close.ewm(span=26, adjust=False).mean()
+        macd = ema12 - ema26
+        signal = macd.ewm(span=9, adjust=False).mean()
+        hist = macd - signal
+
+        m_now, s_now, h_now = float(macd.iloc[-1]), float(signal.iloc[-1]), float(hist.iloc[-1])
+        m_prev, s_prev, h_prev = float(macd.iloc[-2]), float(signal.iloc[-2]), float(hist.iloc[-2])
+
+        if m_prev <= s_prev and m_now > s_now:
+            return "🟢 تقاطع إيجابي صاعد", 25
+        if m_now > s_now and h_now >= h_prev:
+            return "📈 صاعد (زخم متزايد)", 18
+        if m_now > s_now:
+            return "📈 صاعد", 10
+        if m_prev >= s_prev and m_now < s_now:
+            return "🔴 تقاطع سلبي هابط", -10
+        return "📉 هابط", 0
+    except Exception:
+        return "غير متاح", 0
 
 
 def main() -> None:
@@ -62,7 +101,8 @@ def main() -> None:
             )
 
         vol_bonus = 15 if vol >= 1_000_000 else (5 if vol > 0 else 0)
-        score = round(min(100.0, (price / max_p) * 45 + bonus + vol_bonus), 1)
+        macd_label, macd_bonus = calc_macd_5m(ticker)
+        score = round(min(100.0, max(0.0, (price / max_p) * 30 + bonus + vol_bonus + macd_bonus)), 1)
 
         item = {
             "ticker": ticker,
@@ -74,45 +114,10 @@ def main() -> None:
             "change_pct": dp,
             "volume": vol,
             "signal": state,
+            "macd_5m": macd_label,
             "score": score,
         }
         if ticker not in by_ticker or item["score"] > by_ticker[ticker]["score"]:
             by_ticker[ticker] = item
 
-    filtered = sorted(by_ticker.values(), key=lambda x: x["score"], reverse=True)
-    path.write_text(json.dumps(filtered, indent=2), encoding="utf-8")
-
-    top = filtered[:5]
-    if not top:
-        print("[INFO] No filtered stocks to notify")
-        return
-
-    blocks = ["رادار الأسهم ($0.05 - $3.00)"]
-    for it in top:
-        label = SIGNAL_AR.get(it["signal"], it["signal"])
-        blocks.append(
-            f"\n📌 {it['ticker']}  |  {label}\n"
-            f"• السعر الآن: ${it['current_price']}\n"
-            f"• الدخول: ${it['entry_price']}\n"
-            f"• الهدف (خروج): ${it['exit_target']}\n"
-            f"• وقف الخسارة: ${it['stop_loss']}"
-        )
-    msg = "\n".join(blocks)
-
-    topic = (os.getenv("NTFY_TOPIC") or "omar_stocks_2026_secure").strip()
-    req = Request(
-        f"https://ntfy.sh/{topic}",
-        data=msg.encode("utf-8"),
-        headers={
-            "Title": "STOCKS-SCANNER",
-            "Priority": "high",
-            "Tags": "chart_with_upwards_trend",
-        },
-        method="POST",
-    )
-    with urlopen(req, timeout=15) as resp:
-        print(f"[NTFY] Sent {len(top)} stocks -> HTTP {resp.status}")
-
-
-if __name__ == "__main__":
-    main()
+    filtered = s
