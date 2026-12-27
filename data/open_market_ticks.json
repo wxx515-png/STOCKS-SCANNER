@@ -1,1 +1,50 @@
-[]
+[
+  {
+    "ticker": "DEMO_CALL_1",
+    "type": "CALL",
+    "expiry": "2026-12-27",
+    "price": 1.45,
+    "volume": 12450,
+    "open_interest": 5300,
+    "change_pct": 18.5,
+    "route": "UP",
+    "score": 84.2,
+    "reason": "HIGH_VOL_BREAKOUT"
+  },
+  {
+    "ticker": "DEMO_PUT_1",
+    "type": "PUT",
+    "expiry": "2026-12-27",
+    "price": 1.10,
+    "volume": 9820,
+    "open_interest": 4100,
+    "change_pct": -14.2,
+    "route": "DOWN",
+    "score": 76.8,
+    "reason": "MOMENTUM_DROP"
+  },
+  {
+    "ticker": "DEMO_CALL_2",
+    "type": "CALL",
+    "expiry": "2026-12-27",
+    "price": 2.35,
+    "volume": 6540,
+    "open_interest": 2900,
+    "change_pct": 9.4,
+    "route": "UP",
+    "score": 68.5,
+    "reason": "VOL_SPIKE"
+  },
+  {
+    "ticker": "DEMO_PUT_2",
+    "type": "PUT",
+    "expiry": "2026-12-27",
+    "price": 0.85,
+    "volume": 15200,
+    "open_interest": 6800,
+    "change_pct": -22.0,
+    "route": "DOWN",
+    "score": 91.0,
+    "reason": "STRONG_FLOW"
+  }
+]
