@@ -1,1 +1,146 @@
-[]
+[
+  {
+    "ticker": "GLDG",
+    "rank_1_4": 1,
+    "route": "CALL",
+    "score": 0.0,
+    "reason": "OK",
+    "contract_price": 0.588,
+    "expiry": "2026-12-27"
+  },
+  {
+    "ticker": "GLDG",
+    "rank_1_4": 1,
+    "route": "PUT",
+    "score": 0.0,
+    "reason": "OK",
+    "contract_price": 0.588,
+    "expiry": "2026-12-27"
+  },
+  {
+    "ticker": "CHSN",
+    "rank_1_4": 1,
+    "route": "CALL",
+    "score": 0.0,
+    "reason": "OK",
+    "contract_price": 2.9,
+    "expiry": "2026-12-27"
+  },
+  {
+    "ticker": "CHSN",
+    "rank_1_4": 1,
+    "route": "PUT",
+    "score": 0.0,
+    "reason": "OK",
+    "contract_price": 2.9,
+    "expiry": "2026-12-27"
+  },
+  {
+    "ticker": "SCST",
+    "rank_1_4": 1,
+    "route": "CALL",
+    "score": 0.0,
+    "reason": "OK",
+    "contract_price": 0.0001,
+    "expiry": "2026-12-27"
+  },
+  {
+    "ticker": "SCST",
+    "rank_1_4": 1,
+    "route": "PUT",
+    "score": 0.0,
+    "reason": "OK",
+    "contract_price": 0.0001,
+    "expiry": "2026-12-27"
+  },
+  {
+    "ticker": "TWELD",
+    "rank_1_4": 1,
+    "route": "CALL",
+    "score": 0.0,
+    "reason": "OK",
+    "contract_price": 0.0445,
+    "expiry": "2026-12-27"
+  },
+  {
+    "ticker": "TWELD",
+    "rank_1_4": 1,
+    "route": "PUT",
+    "score": 0.0,
+    "reason": "OK",
+    "contract_price": 0.0445,
+    "expiry": "2026-12-27"
+  },
+  {
+    "ticker": "JCTC",
+    "rank_1_4": 1,
+    "route": "CALL",
+    "score": 0.0,
+    "reason": "OK",
+    "contract_price": 2.7,
+    "expiry": "2026-12-27"
+  },
+  {
+    "ticker": "JCTC",
+    "rank_1_4": 1,
+    "route": "PUT",
+    "score": 0.0,
+    "reason": "OK",
+    "contract_price": 2.7,
+    "expiry": "2026-12-27"
+  },
+  {
+    "ticker": "PHCLF",
+    "rank_1_4": 1,
+    "route": "CALL",
+    "score": 0.0,
+    "reason": "OK",
+    "contract_price": 0.01,
+    "expiry": "2026-12-27"
+  },
+  {
+    "ticker": "PHCLF",
+    "rank_1_4": 1,
+    "route": "PUT",
+    "score": 0.0,
+    "reason": "OK",
+    "contract_price": 0.01,
+    "expiry": "2026-12-27"
+  },
+  {
+    "ticker": "SOHI",
+    "rank_1_4": 1,
+    "route": "CALL",
+    "score": 0.0,
+    "reason": "OK",
+    "contract_price": 0.0003,
+    "expiry": "2026-12-27"
+  },
+  {
+    "ticker": "SOHI",
+    "rank_1_4": 1,
+    "route": "PUT",
+    "score": 0.0,
+    "reason": "OK",
+    "contract_price": 0.0003,
+    "expiry": "2026-12-27"
+  },
+  {
+    "ticker": "CUBT",
+    "rank_1_4": 1,
+    "route": "CALL",
+    "score": 0.0,
+    "reason": "OK",
+    "contract_price": 0.58,
+    "expiry": "2026-12-27"
+  },
+  {
+    "ticker": "CUBT",
+    "rank_1_4": 1,
+    "route": "PUT",
+    "score": 0.0,
+    "reason": "OK",
+    "contract_price": 0.58,
+    "expiry": "2026-12-27"
+  }
+]
