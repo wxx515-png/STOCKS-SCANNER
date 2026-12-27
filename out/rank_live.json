@@ -1,146 +1,106 @@
 [
   {
-    "ticker": "GLDG",
-    "rank_1_4": 1,
-    "route": "CALL",
-    "score": 0.0,
-    "reason": "OK",
-    "contract_price": 0.588,
-    "expiry": "2026-12-27"
-  },
-  {
-    "ticker": "GLDG",
-    "rank_1_4": 1,
-    "route": "PUT",
-    "score": 0.0,
-    "reason": "OK",
-    "contract_price": 0.588,
-    "expiry": "2026-12-27"
-  },
-  {
     "ticker": "CHSN",
     "rank_1_4": 1,
     "route": "CALL",
-    "score": 0.0,
+    "score": 87.7,
     "reason": "OK",
     "contract_price": 2.9,
-    "expiry": "2026-12-27"
-  },
-  {
-    "ticker": "CHSN",
-    "rank_1_4": 1,
-    "route": "PUT",
-    "score": 0.0,
-    "reason": "OK",
-    "contract_price": 2.9,
-    "expiry": "2026-12-27"
-  },
-  {
-    "ticker": "SCST",
-    "rank_1_4": 1,
-    "route": "CALL",
-    "score": 0.0,
-    "reason": "OK",
-    "contract_price": 0.0001,
-    "expiry": "2026-12-27"
-  },
-  {
-    "ticker": "SCST",
-    "rank_1_4": 1,
-    "route": "PUT",
-    "score": 0.0,
-    "reason": "OK",
-    "contract_price": 0.0001,
-    "expiry": "2026-12-27"
-  },
-  {
-    "ticker": "TWELD",
-    "rank_1_4": 1,
-    "route": "CALL",
-    "score": 0.0,
-    "reason": "OK",
-    "contract_price": 0.0445,
-    "expiry": "2026-12-27"
-  },
-  {
-    "ticker": "TWELD",
-    "rank_1_4": 1,
-    "route": "PUT",
-    "score": 0.0,
-    "reason": "OK",
-    "contract_price": 0.0445,
-    "expiry": "2026-12-27"
+    "expiry": "2026-12-27",
+    "signal": "ENTER",
+    "entry_price": 2.929,
+    "target_price": 3.074,
+    "stop_loss": 2.813
   },
   {
     "ticker": "JCTC",
     "rank_1_4": 1,
     "route": "CALL",
-    "score": 0.0,
+    "score": 83.0,
     "reason": "OK",
     "contract_price": 2.7,
-    "expiry": "2026-12-27"
+    "expiry": "2026-12-27",
+    "signal": "ENTER",
+    "entry_price": 2.727,
+    "target_price": 2.862,
+    "stop_loss": 2.619
+  },
+  {
+    "ticker": "CHSN",
+    "rank_1_4": 1,
+    "route": "PUT",
+    "score": 82.7,
+    "reason": "OK",
+    "contract_price": 2.9,
+    "expiry": "2026-12-27",
+    "signal": "ENTER",
+    "entry_price": 2.929,
+    "target_price": 3.074,
+    "stop_loss": 2.813
   },
   {
     "ticker": "JCTC",
     "rank_1_4": 1,
     "route": "PUT",
-    "score": 0.0,
+    "score": 78.0,
     "reason": "OK",
     "contract_price": 2.7,
-    "expiry": "2026-12-27"
+    "expiry": "2026-12-27",
+    "signal": "ENTER",
+    "entry_price": 2.727,
+    "target_price": 2.862,
+    "stop_loss": 2.619
   },
   {
-    "ticker": "PHCLF",
+    "ticker": "GLDG",
     "rank_1_4": 1,
     "route": "CALL",
-    "score": 0.0,
+    "score": 33.7,
     "reason": "OK",
-    "contract_price": 0.01,
-    "expiry": "2026-12-27"
-  },
-  {
-    "ticker": "PHCLF",
-    "rank_1_4": 1,
-    "route": "PUT",
-    "score": 0.0,
-    "reason": "OK",
-    "contract_price": 0.01,
-    "expiry": "2026-12-27"
-  },
-  {
-    "ticker": "SOHI",
-    "rank_1_4": 1,
-    "route": "CALL",
-    "score": 0.0,
-    "reason": "OK",
-    "contract_price": 0.0003,
-    "expiry": "2026-12-27"
-  },
-  {
-    "ticker": "SOHI",
-    "rank_1_4": 1,
-    "route": "PUT",
-    "score": 0.0,
-    "reason": "OK",
-    "contract_price": 0.0003,
-    "expiry": "2026-12-27"
+    "contract_price": 0.588,
+    "expiry": "2026-12-27",
+    "signal": "ENTER",
+    "entry_price": 0.5939,
+    "target_price": 0.6233,
+    "stop_loss": 0.5704
   },
   {
     "ticker": "CUBT",
     "rank_1_4": 1,
     "route": "CALL",
-    "score": 0.0,
+    "score": 33.5,
     "reason": "OK",
     "contract_price": 0.58,
-    "expiry": "2026-12-27"
+    "expiry": "2026-12-27",
+    "signal": "ENTER",
+    "entry_price": 0.5858,
+    "target_price": 0.6148,
+    "stop_loss": 0.5626
+  },
+  {
+    "ticker": "GLDG",
+    "rank_1_4": 1,
+    "route": "PUT",
+    "score": 28.7,
+    "reason": "OK",
+    "contract_price": 0.588,
+    "expiry": "2026-12-27",
+    "signal": "ENTER",
+    "entry_price": 0.5939,
+    "target_price": 0.6233,
+    "stop_loss": 0.5704
   },
   {
     "ticker": "CUBT",
     "rank_1_4": 1,
     "route": "PUT",
-    "score": 0.0,
+    "score": 28.5,
     "reason": "OK",
     "contract_price": 0.58,
-    "expiry": "2026-12-27"
+    "expiry": "2026-12-27",
+    "signal": "ENTER",
+    "entry_price": 0.5858,
+    "target_price": 0.6148,
+    "stop_loss": 0.5626
   }
 ]
