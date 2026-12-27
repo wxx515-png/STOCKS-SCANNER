@@ -24,6 +24,9 @@ jobs:
         with:
           python-version: "3.11"
 
+      - name: Install dependencies
+        run: pip install yfinance
+
       - name: Fetch open market ticks
         env:
           OPEN_MARKET_FEED_URL: ${{ secrets.OPEN_MARKET_FEED_URL }}
