@@ -8,7 +8,7 @@
     * { box-sizing: border-box; }
     body { margin: 0; background: #0b0f17; color: #e6edf7; font-family: system-ui, sans-serif; }
     header { display: flex; gap: 8px; flex-wrap: wrap; padding: 10px; background: #121826; border-bottom: 1px solid #263248; align-items: center; }
-    input, button, select { background: #182032; color: #e6edf7; border: 1px solid #263248; border-radius: 8px; padding: 8px 10px; font-weight: 700; }
+    input, button, select { background: #182032; color: #e6edf7; border: 1px solid #263248; border-radius: 8px; padding: 8px 12px; font-weight: 700; }
     button { cursor: pointer; }
     .grid { display: grid; grid-template-columns: 1fr 1.35fr; gap: 10px; padding: 10px; }
     @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
@@ -17,20 +17,20 @@
     .badge-good { color: #34d399; font-weight: 800; }
     .badge-watch { color: #fbbf24; font-weight: 800; }
     .badge-skip { color: #f87171; font-weight: 800; }
-    #chartBox { width: 100%; height: 480px; position: relative; }
-    .msg { color: #9fb0c8; font-size: 13px; margin-top: 8px; }
+    #chartBox { width: 100%; height: 480px; }
+    .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+    .note { color: #9fb0c8; font-size: 12px; margin-top: 8px; line-height: 1.5; }
   </style>
   <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 </head>
 <body>
   <header>
     <strong>CommandHub Live</strong>
-    <input id="symbolInput" type="text" value="SPY" placeholder="اكتب أي رمز (مثال: SPY)" />
-    <select id="rangeSelect">
-      <option value="5d">5 أيام</option>
-      <option value="1mo" selected>شهر</option>
-      <option value="3mo">3 أشهر</option>
-      <option value="6mo">6 أشهر</option>
+    <input id="symbolInput" type="text" value="SPY" placeholder="اكتب رمز اليوم (مثال: SPY)" />
+    <select id="tfSelect">
+      <option value="1">1m</option>
+      <option value="5" selected>5m</option>
+      <option value="15">15m</option>
     </select>
     <button id="loadBtn" type="button">فحص وعرض الشارت</button>
   </header>
@@ -39,8 +39,11 @@
     <aside class="card">
       <div id="radarStatus">جاهز</div>
       <div id="verdictBox" class="verdict">بانتظار الفحص...</div>
-      <div id="msgBox" class="msg"></div>
+      <div id="quickList" class="chips"></div>
+      <div id="externalLinks" class="chips"></div>
+      <div id="noteBox" class="note"></div>
     </aside>
+
     <section class="card">
       <div id="chartBox"></div>
     </section>
@@ -49,22 +52,23 @@
   <script>
     let chart = null;
     let candleSeries = null;
+    let liveCache = null;
 
     function ensureChart() {
       const el = document.getElementById("chartBox");
       if (!window.LightweightCharts) {
-        el.innerHTML = '<div style="padding:16px;color:#f87171;">تعذّر تحميل محرك Lightweight Charts من الشبكة.</div>';
+        el.innerHTML = '<div style="padding:16px;color:#f87171;">تعذّر تحميل محرك الرسم من الشبكة.</div>';
         return false;
       }
       if (!chart) {
         el.innerHTML = "";
         chart = LightweightCharts.createChart(el, {
-          width: el.clientWidth || 600,
+          width: el.clientWidth || 640,
           height: 480,
           layout: { background: { color: "#0b0f17" }, textColor: "#e6edf7" },
           grid: { vertLines: { color: "#1c2638" }, horzLines: { color: "#1c2638" } },
           rightPriceScale: { borderColor: "#263248" },
-          timeScale: { borderColor: "#263248", timeVisible: true }
+          timeScale: { borderColor: "#263248", timeVisible: true, secondsVisible: false }
         });
         candleSeries = chart.addCandlestickSeries({
           upColor: "#22c55e",
@@ -80,15 +84,13 @@
       return true;
     }
 
-    function computeBotVerdict(candles, symbol) {
-      if (!candles || candles.length < 5) {
-        return { cls: "badge-watch", label: "مراقبة", reason: "بيانات غير كافية لحساب الاتجاه." };
-      }
-      const last = candles[candles.length - 1];
-      const prev = candles[candles.length - 2];
-      const slice = candles.slice(-10);
-      const avgClose = slice.reduce((a, b) => a + b.close, 0) / slice.length;
-      const changePct = ((last.close - prev.close) / prev.close) * 100;
-
-      if (last.close > avgClose && changePct >= 0) {
-        return {
+    function buildIntradayPreview(symbol, tfMinutes) {
+      const step = Number(tfMinutes || 5) * 60;
+      const now = Math.floor(Date.now() / 1000);
+      let seed = 0;
+      for (let i = 0; i < symbol.length; i++) seed += symbol.charCodeAt(i) * (i + 1);
+      let price = 100 + (seed % 350) + ((seed % 99) / 100);
+      const candles = [];
+      for (let i = 40; i >= 0; i--) {
+        const t = now - i * step;
+        const wave = Math.sin((4
