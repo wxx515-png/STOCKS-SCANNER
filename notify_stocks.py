@@ -1,5 +1,6 @@
 import json
 import os
+import sys
 from pathlib import Path
 from urllib.request import Request, urlopen
 
@@ -15,8 +16,13 @@ SIGNAL_AR = {
 }
 
 
+def log(msg: str) -> None:
+    print(msg)
+    sys.stdout.flush()
+
+
 def calc_macd_5m(ticker: str):
-    """Return (label_ar, bonus_points) using 5m candles including pre/post market."""
+    """Return (macd_label_ar, bonus_points) using 5m candles."""
     if yf is None:
         return "غير متاح", 0
     try:
@@ -52,15 +58,26 @@ def calc_macd_5m(ticker: str):
 def main() -> None:
     path = Path("out/rank_live.json")
     if not path.exists():
-        print("[INFO] rank_live.json not found")
+        log("[INFO] out/rank_live.json not found")
         return
 
-    rows = json.loads(path.read_text(encoding="utf-8"))
+    raw_text = path.read_text(encoding="utf-8").strip()
+    if not raw_text:
+        log("[INFO] rank_live.json is empty")
+        return
+
+    rows = json.loads(raw_text)
+    if not isinstance(rows, list) or not rows:
+        log("[INFO] rank_live.json has no rows")
+        return
+
     min_p = float(os.getenv("MIN_PRICE", "0.05"))
     max_p = float(os.getenv("MAX_PRICE", "3.0"))
 
     by_ticker = {}
     for r in rows:
+        if not isinstance(r, dict):
+            continue
         ticker = str(r.get("ticker") or r.get("symbol") or "").strip().upper()
         if not ticker:
             continue
@@ -109,15 +126,4 @@ def main() -> None:
             "asset_type": "STOCK",
             "current_price": price,
             "entry_price": entry,
-            "exit_target": target,
-            "stop_loss": stop,
-            "change_pct": dp,
-            "volume": vol,
-            "signal": state,
-            "macd_5m": macd_label,
-            "score": score,
-        }
-        if ticker not in by_ticker or item["score"] > by_ticker[ticker]["score"]:
-            by_ticker[ticker] = item
-
-    filtered = s
+            "exit_
