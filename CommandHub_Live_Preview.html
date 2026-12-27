@@ -17,11 +17,10 @@
     .badge-good { color: #34d399; font-weight: 800; }
     .badge-watch { color: #fbbf24; font-weight: 800; }
     .badge-skip { color: #f87171; font-weight: 800; }
-    #chartBox { width: 100%; height: 480px; }
+    #localCanvas { width: 100%; height: 480px; display: block; background: #0b0f17; border-radius: 8px; border: 1px solid #1c2638; }
     .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
     .note { color: #9fb0c8; font-size: 12px; margin-top: 8px; line-height: 1.5; }
   </style>
-  <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 </head>
 <body>
   <header>
@@ -45,44 +44,12 @@
     </aside>
 
     <section class="card">
-      <div id="chartBox"></div>
+      <canvas id="localCanvas"></canvas>
     </section>
   </main>
 
   <script>
-    let chart = null;
-    let candleSeries = null;
     let liveCache = null;
-
-    function ensureChart() {
-      const el = document.getElementById("chartBox");
-      if (!window.LightweightCharts) {
-        el.innerHTML = '<div style="padding:16px;color:#f87171;">تعذّر تحميل محرك الرسم من الشبكة.</div>';
-        return false;
-      }
-      if (!chart) {
-        el.innerHTML = "";
-        chart = LightweightCharts.createChart(el, {
-          width: el.clientWidth || 640,
-          height: 480,
-          layout: { background: { color: "#0b0f17" }, textColor: "#e6edf7" },
-          grid: { vertLines: { color: "#1c2638" }, horzLines: { color: "#1c2638" } },
-          rightPriceScale: { borderColor: "#263248" },
-          timeScale: { borderColor: "#263248", timeVisible: true, secondsVisible: false }
-        });
-        candleSeries = chart.addCandlestickSeries({
-          upColor: "#22c55e",
-          downColor: "#ef4444",
-          borderVisible: false,
-          wickUpColor: "#22c55e",
-          wickDownColor: "#ef4444"
-        });
-        window.addEventListener("resize", () => {
-          if (chart && el.clientWidth) chart.applyOptions({ width: el.clientWidth });
-        });
-      }
-      return true;
-    }
 
     function buildIntradayPreview(symbol, tfMinutes) {
       const step = Number(tfMinutes || 5) * 60;
@@ -93,4 +60,38 @@
       const candles = [];
       for (let i = 40; i >= 0; i--) {
         const t = now - i * step;
-        const wave = Math.sin((4
+        const wave = Math.sin((40 - i + seed) * 0.45) * 0.65;
+        const drift = ((seed % 7) - 3) * 0.04;
+        const open = price;
+        const close = Math.max(1, open + wave + drift);
+        const high = Math.max(open, close) + 0.35;
+        const low = Math.max(0.5, Math.min(open, close) - 0.35);
+        candles.push({ time: t, open, high, low, close });
+        price = close;
+      }
+      return candles;
+    }
+
+    function drawCandlesCanvas(candles) {
+      const canvas = document.getElementById("localCanvas");
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      const w = Math.max(300, Math.floor(rect.width || 640));
+      const h = Math.max(320, Math.floor(rect.height || 480));
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = "#0b0f17";
+      ctx.fillRect(0, 0, w, h);
+
+      if (!candles || !candles.length) {
+        ctx.fillStyle = "#9fb0c8";
+        ctx.font = "14px system-ui, sans-serif";
+        ctx.fillText("لا توجد شموع متاحة للعرض", 20, 36);
+        return;
+      }
+
+      const padL = 14, padR = 64, padT = 18, padB = 28;
