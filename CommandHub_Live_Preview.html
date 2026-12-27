@@ -6,89 +6,98 @@
   <title>CommandHub Live</title>
   <style>
     body { margin: 0; background: #0b0f17; color: #e6edf7; font-family: system-ui, sans-serif; padding: 12px; }
-    .bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; align-items: center; }
     input, select, button { background: #182032; color: #e6edf7; border: 1px solid #263248; border-radius: 8px; padding: 8px 12px; font-weight: 700; }
+    button { cursor: pointer; }
     .box { background: #121826; border: 1px solid #263248; border-radius: 10px; padding: 12px; margin-bottom: 12px; }
-    #errBox { color: #f87171; font-size: 13px; white-space: pre-wrap; }
-    canvas { width: 100%; height: 320px; display: block; background: #0b0f17; border-radius: 8px; }
+    .warn { color: #fbbf24; font-size: 13px; margin-top: 6px; }
+    #errBox { color: #f87171; font-size: 13px; white-space: pre-wrap; margin-top: 6px; }
+    canvas { width: 100%; height: 340px; display: block; background: #0b0f17; border-radius: 8px; }
   </style>
 </head>
 <body>
   <div class="bar">
     <strong>CommandHub Live</strong>
-    <input id="sym" value="SPY" />
-    <select id="tf"><option value="1">1m</option><option value="5" selected>5m</option><option value="15">15m</option></select>
+    <input id="sym" value="WFF" />
+    <select id="tf">
+      <option value="1">1m</option>
+      <option value="5" selected>5m</option>
+      <option value="15">15m</option>
+    </select>
     <button id="btn" type="button">فحص وعرض الشارت</button>
   </div>
 
   <div class="box">
-    <div id="status">شغال محلياً</div>
-    <div id="info">جاري التحميل...</div>
+    <div id="status">جاري الاتصال بـ out/rank_live.json...</div>
+    <div id="info"></div>
+    <div id="warnBox" class="warn"></div>
     <div id="errBox"></div>
   </div>
 
   <div class="box">
-    <canvas id="c" width="800" height="320"></canvas>
+    <canvas id="c" width="900" height="340"></canvas>
   </div>
 
   <script>
+    let lastJson = null;
+
     window.onerror = function (msg, src, line) {
       document.getElementById("errBox").textContent = "خطأ JS: " + msg + " (سطر " + line + ")";
     };
 
-    function draw() {
-      const sym = (document.getElementById("sym").value || "SPY").trim().toUpperCase();
-      const tf = document.getElementById("tf").value;
+    function drawCandles(candles) {
       const canvas = document.getElementById("c");
       const ctx = canvas.getContext("2d");
-
-      let seed = 0;
-      for (let i = 0; i < sym.length; i++) seed += sym.charCodeAt(i) * (i + 1);
-      let p = 100 + (seed % 250);
-      const candles = [];
-      for (let i = 0; i < 35; i++) {
-        const o = p;
-        const c = Math.max(1, o + Math.sin((i + seed) * 0.5) * 1.4);
-        candles.push({ o, c, h: Math.max(o, c) + 0.6, l: Math.min(o, c) - 0.6 });
-        p = c;
-      }
-
       ctx.fillStyle = "#0b0f17";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      let minP = Infinity, maxP = -Infinity;
-      candles.forEach(x => { minP = Math.min(minP, x.l); maxP = Math.max(maxP, x.h); });
-      const span = Math.max(0.01, maxP - minP);
+      if (!Array.isArray(candles) || candles.length === 0) {
+        ctx.fillStyle = "#9fb0c8";
+        ctx.font = "16px system-ui, sans-serif";
+        ctx.fillText("لا توجد شموع حية لهذا الرمز في out/rank_live.json", 24, 60);
+        return;
+      }
 
-      const w = canvas.width - 70;
-      const h = canvas.height - 30;
-      const step = w / candles.length;
+      let minP = Infinity, maxP = -Infinity;
+      candles.forEach(x => {
+        const l = Number(x.low ?? x.l ?? x.close ?? x.c);
+        const h = Number(x.high ?? x.h ?? x.close ?? x.c);
+        if (Number.isFinite(l)) minP = Math.min(minP, l);
+        if (Number.isFinite(h)) maxP = Math.max(maxP, h);
+      });
+      const span = Math.max(0.0001, maxP - minP);
+      const plotW = canvas.width - 84;
+      const plotH = canvas.height - 36;
+      const step = plotW / candles.length;
+
+      ctx.strokeStyle = "#1c2638";
+      for (let i = 0; i <= 4; i++) {
+        const y = 18 + (plotH * i) / 4;
+        ctx.beginPath(); ctx.moveTo(12, y); ctx.lineTo(12 + plotW, y); ctx.stroke();
+        const val = maxP - (span * i) / 4;
+        ctx.fillStyle = "#9fb0c8";
+        ctx.font = "12px system-ui, sans-serif";
+        ctx.fillText(val.toFixed(4), 18 + plotW, y + 4);
+      }
 
       candles.forEach((x, i) => {
+        const o = Number(x.open ?? x.o ?? x.close ?? x.c);
+        const c = Number(x.close ?? x.c);
+        const h = Number(x.high ?? x.h ?? Math.max(o, c));
+        const l = Number(x.low ?? x.l ?? Math.min(o, c));
         const cx = 12 + i * step + step / 2;
-        const yO = 15 + (1 - (x.o - minP) / span) * h;
-        const yC = 15 + (1 - (x.c - minP) / span) * h;
-        const yH = 15 + (1 - (x.h - minP) / span) * h;
-        const yL = 15 + (1 - (x.l - minP) / span) * h;
-        const col = x.c >= x.o ? "#22c55e" : "#ef4444";
+        const yOf = p => 18 + (1 - (p - minP) / span) * plotH;
+        const col = c >= o ? "#22c55e" : "#ef4444";
 
         ctx.strokeStyle = col;
-        ctx.beginPath();
-        ctx.moveTo(cx, yH);
-        ctx.lineTo(cx, yL);
-        ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx, yOf(h)); ctx.lineTo(cx, yOf(l)); ctx.stroke();
 
         ctx.fillStyle = col;
-        ctx.fillRect(cx - 4, Math.min(yO, yC), 8, Math.max(2, Math.abs(yC - yO)));
+        ctx.fillRect(cx - 4, Math.min(yOf(o), yOf(c)), 8, Math.max(2, Math.abs(yOf(c) - yOf(o))));
       });
-
-      const last = candles[candles.length - 1];
-      document.getElementById("info").innerHTML =
-        "الرمز: <b>" + sym + "</b> | الفاصل: <b>" + tf + "m</b> | آخر سعر: <b>" + last.c.toFixed(2) + "</b>";
     }
 
-    document.getElementById("btn").addEventListener("click", draw);
-    draw();
-  </script>
-</body>
-</html>
+    function findSymbolMeta(data, sym) {
+      if (!data) return null;
+      const pool = [...(data.stocks || []), ...(data.contracts || []), ...(data.items || [])];
+      return pool.find(item => String(item.symbol || "").toUpperCase() === sym)
