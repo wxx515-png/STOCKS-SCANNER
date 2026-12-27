@@ -133,5 +133,3 @@ def main() -> None:
             max_price = None
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
-
-    rows:
