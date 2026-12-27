@@ -7,25 +7,30 @@
   <style>
     * { box-sizing: border-box; }
     body { margin: 0; background: #0b0f17; color: #e6edf7; font-family: system-ui, sans-serif; }
-    header { display: flex; gap: 8px; flex-wrap: wrap; padding: 10px; background: #121826; border-bottom: 1px solid #263248; }
+    header { display: flex; gap: 8px; flex-wrap: wrap; padding: 10px; background: #121826; border-bottom: 1px solid #263248; align-items: center; }
     input, button, select { background: #182032; color: #e6edf7; border: 1px solid #263248; border-radius: 8px; padding: 8px 10px; font-weight: 700; }
     button { cursor: pointer; }
     .grid { display: grid; grid-template-columns: 1fr 1.35fr; gap: 10px; padding: 10px; }
     @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
     .card { background: #121826; border: 1px solid #263248; border-radius: 10px; padding: 12px; }
-    .verdict { margin-top: 8px; background: #0b0f17; border: 1px solid #263248; border-radius: 8px; padding: 10px; line-height: 1.6; }
-    #tv-chart-wrap { width: 100%; height: 480px; }
+    .verdict { margin-top: 8px; background: #0b0f17; border: 1px solid #263248; border-radius: 8px; padding: 10px; line-height: 1.65; }
+    .badge-good { color: #34d399; font-weight: 800; }
+    .badge-watch { color: #fbbf24; font-weight: 800; }
+    .badge-skip { color: #f87171; font-weight: 800; }
+    #chartBox { width: 100%; height: 480px; position: relative; }
+    .msg { color: #9fb0c8; font-size: 13px; margin-top: 8px; }
   </style>
+  <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 </head>
 <body>
   <header>
     <strong>CommandHub Live</strong>
-    <input id="symbolInput" type="text" value="SPY" placeholder="رمز السهم" />
-    <select id="intervalSelect">
-      <option value="1">1m</option>
-      <option value="5" selected>5m</option>
-      <option value="15">15m</option>
-      <option value="60">1h</option>
+    <input id="symbolInput" type="text" value="SPY" placeholder="اكتب أي رمز (مثال: SPY)" />
+    <select id="rangeSelect">
+      <option value="5d">5 أيام</option>
+      <option value="1mo" selected>شهر</option>
+      <option value="3mo">3 أشهر</option>
+      <option value="6mo">6 أشهر</option>
     </select>
     <button id="loadBtn" type="button">فحص وعرض الشارت</button>
   </header>
@@ -34,64 +39,56 @@
     <aside class="card">
       <div id="radarStatus">جاهز</div>
       <div id="verdictBox" class="verdict">بانتظار الفحص...</div>
-      <div id="errBox" style="margin-top:8px;color:#ff8b8b;font-size:12px;"></div>
+      <div id="msgBox" class="msg"></div>
     </aside>
     <section class="card">
-      <div id="tv-chart-wrap"></div>
+      <div id="chartBox"></div>
     </section>
   </main>
 
   <script>
-    window.addEventListener("error", function (e) {
-      const el = document.getElementById("errBox");
-      if (el) el.textContent = "خطأ: " + (e.message || "فشل تحميل السكربت");
-    });
+    let chart = null;
+    let candleSeries = null;
 
-    let exchange = "NASDAQ";
-
-    function renderChart(symbol, interval, ex) {
-      const wrap = document.getElementById("tv-chart-wrap");
-      const clean = (symbol || "").trim().toUpperCase();
-      if (!wrap || !clean) return;
-      const full = clean.includes(":") ? clean : ex + ":" + clean;
-
-      wrap.innerHTML =
-        '<div class="tradingview-widget-container" style="width:100%;height:100%;">' +
-          '<div class="tradingview-widget-container__widget" style="width:100%;height:100%;"></div>' +
-        '</div>';
-
-      const s = document.createElement("script");
-      s.src = "https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js";
-      s.async = true;
-      s.text = JSON.stringify({
-        autosize: true,
-        symbol: full,
-        interval: String(interval || "5"),
-        timezone: "Asia/Riyadh",
-        theme: "dark",
-        style: "1",
-        locale: "ar_AE",
-        allow_symbol_change: true,
-        support_host: "https://www.tradingview.com"
-      });
-      wrap.firstElementChild.appendChild(s);
+    function ensureChart() {
+      const el = document.getElementById("chartBox");
+      if (!window.LightweightCharts) {
+        el.innerHTML = '<div style="padding:16px;color:#f87171;">تعذّر تحميل محرك Lightweight Charts من الشبكة.</div>';
+        return false;
+      }
+      if (!chart) {
+        el.innerHTML = "";
+        chart = LightweightCharts.createChart(el, {
+          width: el.clientWidth || 600,
+          height: 480,
+          layout: { background: { color: "#0b0f17" }, textColor: "#e6edf7" },
+          grid: { vertLines: { color: "#1c2638" }, horzLines: { color: "#1c2638" } },
+          rightPriceScale: { borderColor: "#263248" },
+          timeScale: { borderColor: "#263248", timeVisible: true }
+        });
+        candleSeries = chart.addCandlestickSeries({
+          upColor: "#22c55e",
+          downColor: "#ef4444",
+          borderVisible: false,
+          wickUpColor: "#22c55e",
+          wickDownColor: "#ef4444"
+        });
+        window.addEventListener("resize", () => {
+          if (chart && el.clientWidth) chart.applyOptions({ width: el.clientWidth });
+        });
+      }
+      return true;
     }
 
-    function setEx(ex) {
-      exchange = ex;
-      runCheck();
-    }
+    function computeBotVerdict(candles, symbol) {
+      if (!candles || candles.length < 5) {
+        return { cls: "badge-watch", label: "مراقبة", reason: "بيانات غير كافية لحساب الاتجاه." };
+      }
+      const last = candles[candles.length - 1];
+      const prev = candles[candles.length - 2];
+      const slice = candles.slice(-10);
+      const avgClose = slice.reduce((a, b) => a + b.close, 0) / slice.length;
+      const changePct = ((last.close - prev.close) / prev.close) * 100;
 
-    function runCheck() {
-      const sym = (document.getElementById("symbolInput").value || "SPY").trim().toUpperCase();
-      const interval = document.getElementById("intervalSelect").value;
-      const full = sym.includes(":") ? sym : exchange + ":" + sym;
-
-      document.getElementById("errBox").textContent = "";
-      document.getElementById("radarStatus").textContent = "يعرض الآن: " + full;
-      document.getElementById("verdictBox").innerHTML =
-        "<strong>الرمز:</strong> " + full + " (" + interval + "m)<br>" +
-        "<strong>حكم البوت:</strong> غير مرتبط بمصدر بيانات بعد.<br>" +
-        '<div style="margin-top:8px;display:flex;gap:6px;">' +
-          '<button type="button" onclick="setEx(\'NASDAQ\')">NASDAQ</button>' +
-          '<button type="button" onclick="setEx(\'NYSE\')">
+      if (last.close > avgClose && changePct >= 0) {
+        return {
