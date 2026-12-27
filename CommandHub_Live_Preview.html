@@ -3,147 +3,70 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CommandHub Live — US Market</title>
+  <title>CommandHub Live</title>
   <style>
-    :root {
-      --bg: #0b0f17;
-      --panel: #121826;
-      --panel-2: #182032;
-      --border: #263248;
-      --text: #e6edf7;
-      --muted: #93a4bd;
-      --accent: #38bdf8;
-      --up: #16a34a;
-      --down: #dc2626;
-      --neutral: #d97706;
+    *{box-sizing:border-box}
+    body{margin:0;background:#0b0f17;color:#e6edf7;font-family:system-ui,sans-serif;height:100vh;display:flex;flex-direction:column}
+    header{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px;background:#121826;border-bottom:1px solid #263248}
+    input,button,select{background:#182032;color:#e6edf7;border:1px solid #263248;border-radius:8px;padding:7px 10px;font-size:13px}
+    button{cursor:pointer;font-weight:700}
+    .grid{flex:1;display:grid;grid-template-columns:1.25fr .75fr;gap:10px;padding:10px;min-height:0}
+    .left{display:flex;flex-direction:column;gap:8px;min-height:0}
+    .bot{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#121826;border:1px solid #263248;border-radius:10px;padding:10px}
+    .badge{padding:4px 10px;border-radius:999px;font-weight:800;font-size:12px;background:#2b2111;color:#fcd34d;border:1px solid #d97706}
+    .badge.in{background:#0f291a;color:#86efac;border-color:#16a34a}
+    .badge.out{background:#2d1216;color:#fca5a5;border-color:#dc2626}
+    .chart{flex:1;background:#121826;border:1px solid #263248;border-radius:10px;overflow:hidden;min-height:240px}
+    .right{display:grid;grid-template-rows:1fr 1fr;gap:10px;min-height:0}
+    .box{background:#121826;border:1px solid #263248;border-radius:10px;display:flex;flex-direction:column;overflow:hidden}
+    .box h3{margin:0;padding:8px 12px;font-size:13px;border-bottom:1px solid #263248}
+    .list{padding:8px;overflow:auto;display:flex;flex-direction:column;gap:6px}
+    .row{background:#182032;border:1px solid #263248;border-radius:8px;padding:8px 10px;cursor:pointer;display:flex;justify-content:space-between;font-size:13px}
+    .muted{color:#93a4bd;font-size:12px}
+    @media(max-width:900px){body{height:auto}.grid{grid-template-columns:1fr}.right{grid-template-rows:auto auto}}
+  </style>
+</head>
+<body>
+  <header>
+    <strong>CommandHub Live</strong>
+    <span id="status" class="muted">جاري الفحص...</span>
+    <input id="sym" placeholder="رمز أمريكي (مثال SPY)" />
+    <button id="openBtn" type="button">فتح الشارت</button>
+    <button id="reloadBtn" type="button">التحديث الآن</button>
+    <select id="cap">
+      <option value="999">كل العقود</option>
+      <option value="3" selected>≤ $3</option>
+      <option value="2">≤ $2</option>
+    </select>
+  </header>
+
+  <div class="grid">
+    <div class="left">
+      <div class="bot">
+        <div>
+          <div class="muted">الرمز: <strong id="curSym">-</strong></div>
+          <div id="reason" class="muted">بانتظار البيانات أو اختيار رمز</div>
+        </div>
+        <span id="sig" class="badge">لا يوجد دخول ولا خروج</span>
+      </div>
+      <div id="tv" class="chart"></div>
+      <div class="muted">تنبيه: إشارات تحليلية من البيانات المتاحة وليست توصية مالية.</div>
+    </div>
+    <div class="right">
+      <div class="box"><h3>الأسهم</h3><div id="stocks" class="list"></div></div>
+      <div class="box"><h3>العقود</h3><div id="contracts" class="list"></div></div>
+    </div>
+  </div>
+
+  <script>
+    function setChart(sym){
+      const el = document.getElementById('tv');
+      const s = (sym || '').trim().toUpperCase().replace(/[^A-Z0-9.:-]/g,'');
+      document.getElementById('curSym').textContent = s || '-';
+      if(!s){ el.innerHTML = '<div class="muted" style="padding:24px;text-align:center">اكتب رمزاً أمريكياً واضغط فتح الشارت</div>'; return; }
+      const q = new URLSearchParams({symbol:s,interval:'5',theme:'dark',style:'1',locale:'ar_AE',allow_symbol_change:'1'});
+      el.innerHTML = `<iframe src="https://s.tradingview.com/widgetembed/?${q}" style="width:100%;height:100%;border:0"></iframe>`;
     }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      background: var(--bg);
-      color: var(--text);
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      height: 100vh;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-    header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 10px 14px;
-      background: var(--panel);
-      border-bottom: 1px solid var(--border);
-      flex-wrap: wrap;
-    }
-    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; }
-    .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    button, input, select {
-      background: var(--panel-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 6px 10px;
-      font-size: 13px;
-    }
-    button { cursor: pointer; font-weight: 600; }
-    button.active-live { background: rgba(22, 163, 74, 0.2); border-color: var(--up); color: #86efac; }
-    .meta { font-size: 12px; color: var(--muted); }
-    .workspace {
-      flex: 1;
-      display: grid;
-      grid-template-columns: 1.25fr 0.75fr;
-      gap: 10px;
-      padding: 10px;
-      min-height: 0;
-    }
-    .left-pane {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      min-height: 0;
-    }
-    .bot-card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-    .signal-badge {
-      padding: 5px 12px;
-      border-radius: 999px;
-      font-weight: 800;
-      font-size: 13px;
-      border: 1px solid transparent;
-    }
-    .sig-entry { background: rgba(22, 163, 74, 0.18); color: #86efac; border-color: var(--up); }
-    .sig-exit { background: rgba(220, 38, 38, 0.18); color: #fca5a5; border-color: var(--down); }
-    .sig-none { background: rgba(217, 119, 6, 0.18); color: #fcd34d; border-color: var(--neutral); }
-    .chart-box {
-      flex: 1;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      overflow: hidden;
-      min-height: 260px;
-      position: relative;
-    }
-    .right-pane {
-      display: grid;
-      grid-template-rows: 1fr 1fr;
-      gap: 10px;
-      min-height: 0;
-    }
-    .list-panel {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      display: flex;
-      flex-direction: column;
-      min-height: 0;
-      overflow: hidden;
-    }
-    .list-header {
-      padding: 8px 12px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 13px;
-      font-weight: 700;
-    }
-    .list-body {
-      overflow-y: auto;
-      padding: 6px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .item {
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 10px;
-      cursor: pointer;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      font-size: 13px;
-    }
-    .item:hover, .item.selected { border-color: var(--accent); }
-    .empty { color: var(--muted); font-size: 12px; padding: 14px; text-align: center; }
-    .disclaimer {
-      font-size: 11px;
-      color: var(--muted);
-      padding: 0 12px 8px;
-    }
-    @media (max-width: 900px) {
-      body { overflow:
+
+    function setBot(row){
+      c
