@@ -14,6 +14,12 @@
     #errBox { color: #f87171; font-size: 13px; white-space: pre-wrap; margin-top: 6px; }
     canvas { width: 100%; height: 340px; display: block; background: #0b0f17; border-radius: 8px; }
   </style>
+  <script>
+    window.onerror = function (msg, src, line) {
+      var el = document.getElementById("errBox");
+      if (el) { el.textContent = "خطأ JS: " + msg + " (سطر " + line + ")"; }
+    };
+  </script>
 </head>
 <body>
   <div class="bar">
@@ -28,7 +34,7 @@
   </div>
 
   <div class="box">
-    <div id="status">جاري الاتصال بـ out/rank_live.json...</div>
+    <div id="status">جاري التحميل...</div>
     <div id="info"></div>
     <div id="warnBox" class="warn"></div>
     <div id="errBox"></div>
@@ -39,65 +45,58 @@
   </div>
 
   <script>
-    let lastJson = null;
+    var lastJson = null;
 
-    window.onerror = function (msg, src, line) {
-      document.getElementById("errBox").textContent = "خطأ JS: " + msg + " (سطر " + line + ")";
-    };
+    function num(val, fallback) {
+      var n = Number(val);
+      return isFinite(n) ? n : fallback;
+    }
 
     function drawCandles(candles) {
-      const canvas = document.getElementById("c");
-      const ctx = canvas.getContext("2d");
+      var canvas = document.getElementById("c");
+      var ctx = canvas.getContext("2d");
       ctx.fillStyle = "#0b0f17";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      if (!Array.isArray(candles) || candles.length === 0) {
+      if (!candles || !candles.length) {
         ctx.fillStyle = "#9fb0c8";
-        ctx.font = "16px system-ui, sans-serif";
+        ctx.font = "18px system-ui, sans-serif";
         ctx.fillText("لا توجد شموع حية لهذا الرمز في out/rank_live.json", 24, 60);
         return;
       }
 
-      let minP = Infinity, maxP = -Infinity;
-      candles.forEach(x => {
-        const l = Number(x.low ?? x.l ?? x.close ?? x.c);
-        const h = Number(x.high ?? x.h ?? x.close ?? x.c);
-        if (Number.isFinite(l)) minP = Math.min(minP, l);
-        if (Number.isFinite(h)) maxP = Math.max(maxP, h);
-      });
-      const span = Math.max(0.0001, maxP - minP);
-      const plotW = canvas.width - 84;
-      const plotH = canvas.height - 36;
-      const step = plotW / candles.length;
+      var minP = Infinity;
+      var maxP = -Infinity;
+      var i, x, l, h;
+      for (i = 0; i < candles.length; i++) {
+        x = candles[i];
+        l = num(x.low !== undefined ? x.low : (x.l !== undefined ? x.l : (x.close !== undefined ? x.close : x.c)), NaN);
+        h = num(x.high !== undefined ? x.high : (x.h !== undefined ? x.h : (x.close !== undefined ? x.close : x.c)), NaN);
+        if (isFinite(l) && l < minP) minP = l;
+        if (isFinite(h) && h > maxP) maxP = h;
+      }
+      var span = Math.max(0.0001, maxP - minP);
+      var plotW = canvas.width - 84;
+      var plotH = canvas.height - 36;
+      var step = plotW / candles.length;
 
       ctx.strokeStyle = "#1c2638";
-      for (let i = 0; i <= 4; i++) {
-        const y = 18 + (plotH * i) / 4;
+      for (i = 0; i <= 4; i++) {
+        var y = 18 + (plotH * i) / 4;
         ctx.beginPath(); ctx.moveTo(12, y); ctx.lineTo(12 + plotW, y); ctx.stroke();
-        const val = maxP - (span * i) / 4;
         ctx.fillStyle = "#9fb0c8";
         ctx.font = "12px system-ui, sans-serif";
-        ctx.fillText(val.toFixed(4), 18 + plotW, y + 4);
+        ctx.fillText((maxP - (span * i) / 4).toFixed(4), 18 + plotW, y + 4);
       }
 
-      candles.forEach((x, i) => {
-        const o = Number(x.open ?? x.o ?? x.close ?? x.c);
-        const c = Number(x.close ?? x.c);
-        const h = Number(x.high ?? x.h ?? Math.max(o, c));
-        const l = Number(x.low ?? x.l ?? Math.min(o, c));
-        const cx = 12 + i * step + step / 2;
-        const yOf = p => 18 + (1 - (p - minP) / span) * plotH;
-        const col = c >= o ? "#22c55e" : "#ef4444";
-
-        ctx.strokeStyle = col;
-        ctx.beginPath(); ctx.moveTo(cx, yOf(h)); ctx.lineTo(cx, yOf(l)); ctx.stroke();
-
-        ctx.fillStyle = col;
-        ctx.fillRect(cx - 4, Math.min(yOf(o), yOf(c)), 8, Math.max(2, Math.abs(yOf(c) - yOf(o))));
-      });
-    }
-
-    function findSymbolMeta(data, sym) {
-      if (!data) return null;
-      const pool = [...(data.stocks || []), ...(data.contracts || []), ...(data.items || [])];
-      return pool.find(item => String(item.symbol || "").toUpperCase() === sym)
+      for (i = 0; i < candles.length; i++) {
+        x = candles[i];
+        var c = num(x.close !== undefined ? x.close : x.c, 0);
+        var o = num(x.open !== undefined ? x.open : (x.o !== undefined ? x.o : c), c);
+        h = num(x.high !== undefined ? x.high : (x.h !== undefined ? x.h : Math.max(o, c)), Math.max(o, c));
+        l = num(x.low !== undefined ? x.low : (x.l !== undefined ? x.l : Math.min(o, c)), Math.min(o, c));
+        var cx = 12 + i * step + step / 2;
+        var yO = 18 + (1 - (o - minP) / span) * plotH;
+        var yC = 18 + (1 - (c - minP) / span) * plotH;
+        var yH = 18 + (1 - (h - minP) / span) * plotH;
+        var yL = 18 + (1 - (
