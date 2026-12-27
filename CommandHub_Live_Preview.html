@@ -1,138 +1,86 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CommandHub Live</title>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      background: #0b0f17;
-      color: #e6edf7;
-      font-family: system-ui, sans-serif;
-      min-height: 100vh;
-    }
-    header {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-      flex-wrap: wrap;
-      padding: 10px 12px;
-      background: #121826;
-      border-bottom: 1px solid #263248;
-    }
-    input, button, select {
-      background: #182032;
-      color: #e6edf7;
-      border: 1px solid #263248;
-      border-radius: 8px;
-      padding: 8px 10px;
-      font-weight: 700;
-    }
-    button { cursor: pointer; }
-    .grid {
-      display: grid;
-      grid-template-columns: 1fr 1.35fr;
-      gap: 10px;
-      padding: 10px;
-      min-height: calc(100vh - 58px);
-    }
-    @media (max-width: 900px) {
-      .grid { grid-template-columns: 1fr; }
-    }
-    .left {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      background: #121826;
-      border: 1px solid #263248;
-      border-radius: 10px;
-      padding: 12px;
-    }
-    .verdict-box {
-      background: #0b0f17;
-      border: 1px solid #263248;
-      border-radius: 8px;
-      padding: 10px;
-      line-height: 1.6;
-    }
-    .chart-wrap {
-      background: #121826;
-      border: 1px solid #263248;
-      border-radius: 10px;
-      overflow: hidden;
-      min-height: 480px;
-      height: 100%;
-    }
-    .bot {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 13px;
-      color: #9fb0c8;
-    }
-  </style>
-</head>
-<body>
-  <header>
-    <strong>CommandHub Live</strong>
-    <input id="symbolInput" type="text" placeholder="اكتب رمز سهم (مثال: SPY)" />
-    <select id="intervalSelect">
-      <option value="1">1m</option>
-      <option value="5" selected>5m</option>
-      <option value="15">15m</option>
-      <option value="60">1h</option>
-    </select>
-    <button id="loadBtn" type="button">فحص وعرض الشارت</button>
-  </header>
+<script>
+  let currentExchange = "NASDAQ";
 
-  <main class="grid">
-    <aside class="left">
-      <div class="bot">
-        <span>حالة الرادار</span>
-        <span id="radarStatus">جاهز للفحص الفوري</span>
-      </div>
-      <div id="verdictBox" class="verdict-box">
-        اكتب أي رمز واضغط <strong>فحص وعرض الشارت</strong> ليظهر الشارت يمين وحكم البوت هنا.
-      </div>
-      <div id="radarList"></div>
-    </aside>
+  function renderChart(symbol, interval = "5", exchange = currentExchange) {
+    const wrap = document.getElementById("tv-chart-wrap");
+    const clean = (symbol || "").trim().toUpperCase();
+    if (!wrap || !clean) return;
 
-    <section class="chart-wrap">
-      <div id="tv-chart-wrap" style="width:100%;height:100%;min-height:480px;"></div>
-    </section>
-  </main>
+    const fullSymbol = clean.includes(":") ? clean : `${exchange}:${clean}`;
+    wrap.innerHTML = "";
 
-  <script>
-    function renderChart(symbol, interval = "5") {
-      const wrap = document.getElementById("tv-chart-wrap");
-      const clean = (symbol || "").trim().toUpperCase();
-      if (!wrap || !clean) return;
+    const container = document.createElement("div");
+    container.className = "tradingview-widget-container";
+    container.style.width = "100%";
+    container.style.height = "100%";
+    container.style.minHeight = "480px";
 
-      const tvSymbol = clean.includes(":") ? clean : `NASDAQ:${clean}`;
-      wrap.innerHTML = "";
+    const widgetDiv = document.createElement("div");
+    widgetDiv.className = "tradingview-widget-container__widget";
+    widgetDiv.style.width = "100%";
+    widgetDiv.style.height = "100%";
+    container.appendChild(widgetDiv);
 
-      const iframe = document.createElement("iframe");
-      iframe.src =
-        `https://s.tradingview.com/widgetembed/?symbol=${encodeURIComponent(tvSymbol)}` +
-        `&interval=${encodeURIComponent(interval)}&theme=dark&style=1&timezone=Asia%2FRiyadh`;
-      iframe.style.width = "100%";
-      iframe.style.height = "100%";
-      iframe.style.minHeight = "480px";
-      iframe.style.border = "0";
-      iframe.loading = "lazy";
-      wrap.appendChild(iframe);
-    }
+    const script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src = "https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js";
+    script.async = true;
+    script.text = JSON.stringify({
+      autosize: true,
+      symbol: fullSymbol,
+      interval: String(interval),
+      timezone: "Asia/Riyadh",
+      theme: "dark",
+      style: "1",
+      locale: "ar_AE",
+      allow_symbol_change: true,
+      support_host: "https://www.tradingview.com"
+    });
 
-    function runSymbolCheck() {
-      const input = document.getElementById("symbolInput");
-      const interval = document.getElementById("intervalSelect").value;
-      const sym = (input.value || "SPY").trim().toUpperCase();
-      input.value = sym;
+    container.appendChild(script);
+    wrap.appendChild(container);
+  }
 
-      renderChart(sym, interval);
-      document.getElementById("radarStatus").textContent = `تم تحميل ${sym}`;
-      document.getElementById("verdictBox").innerHTML =
-        `<strong>الرمز:</strong> ${sym} (${interval}m)<br>` +
-        `<strong>حكم البو
+  function setExchange(ex) {
+    currentExchange = ex;
+    runSymbolCheck();
+  }
+
+  function runSymbolCheck() {
+    const input = document.getElementById("symbolInput");
+    const interval = document.getElementById("intervalSelect").value;
+    const raw = (input.value || "SPY").trim().toUpperCase();
+    input.value = raw;
+
+    renderChart(raw, interval, currentExchange);
+
+    const shownSymbol = raw.includes(":") ? raw : `${currentExchange}:${raw}`;
+    document.getElementById("radarStatus").textContent = `جاري عرض ${shownSymbol}`;
+    document.getElementById("verdictBox").innerHTML =
+      `<strong>الرمز:</strong> ${shownSymbol} (${interval}m)<br>` +
+      `<strong>حكم البوت:</strong> لم يتم ربط مصدر بيانات/سكربت بعد (الشارت للعرض فقط).<br>` +
+      `<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;">` +
+        `<button type="button" onclick="setExchange('NASDAQ')">NASDAQ</button>` +
+        `<button type="button" onclick="setExchange('NYSE')">NYSE</button>` +
+        `<button type="button" onclick="setExchange('AMEX')">AMEX</button>` +
+      `</div>`;
+  }
+
+  document.getElementById("loadBtn").addEventListener("click", runSymbolCheck);
+  document.getElementById("symbolInput").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") runSymbolCheck();
+  });
+
+  fetch("out/rank_live.json?t=" + Date.now())
+    .then((r) => (r.ok ? r.json() : null))
+    .then((data) => {
+      if (!data || !Array.isArray(data.stocks) || !data.stocks.length) return;
+      const list = document.getElementById("radarList");
+      list.innerHTML = data.stocks
+        .map((s) => `<button type="button" onclick="document.getElementById('symbolInput').value='${s.symbol}';runSymbolCheck();" style="margin:3px;">${s.symbol}</button>`)
+        .join("");
+    })
+    .catch(() => {});
+
+  runSymbolCheck();
+</script>
