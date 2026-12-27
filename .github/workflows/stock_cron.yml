@@ -1,43 +1,10 @@
-name: Stock Scanner Cron
-
-on:
-  schedule:
-    - cron: "*/15 13-21 * * 1-5"
-  workflow_dispatch:
-
-permissions:
-  contents: write
-
-jobs:
-  run-scanner:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Fetch open market ticks
-        env:
-          OPEN_MARKET_FEED_URL: ${{ secrets.OPEN_MARKET_FEED_URL }}
-          MARKET_API_KEY: ${{ secrets.MARKET_API_KEY }}
-          MAX_CONTRACT_PRICE: "3.0"
-          MIN_CONTRACT_PRICE: "0.05"
-        run: python fetch_open_market.py
-
-      - name: Run ranking engine
-        run: python -c "from ranking_engine_v2 import run_engine; run_engine('data/open_market_ticks.json')"
-
-      - name: Enrich signals & notify ntfy
+- name: Enrich signals & notify ntfy
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           MIN_PRICE: "0.05"
           MAX_PRICE: "3.0"
         run: |
-          cat <<'EOF' > /tmp/notify_stocks.py
+          python -c '
           import json, os
           from pathlib import Path
           from urllib.request import Request, urlopen
@@ -56,11 +23,9 @@ jobs:
               ticker = str(r.get("ticker") or r.get("symbol") or "").strip().upper()
               if not ticker:
                   continue
-
               price = float(r.get("price") or r.get("c") or r.get("contract_price") or 0)
               if price < min_p or price > max_p:
                   continue
-
               high = float(r.get("h") or r.get("high") or price)
               low = float(r.get("l") or r.get("low") or price)
               dp = float(r.get("dp") or r.get("change_pct") or 0)
@@ -68,26 +33,14 @@ jobs:
 
               near_high = (price >= high * 0.985) if high > 0 else False
               if dp >= 5.0 and near_high:
-                  state = "BREAKOUT"
-                  entry = round(price, 4)
-                  target = round(price * 1.12, 4)
-                  stop = round(max(low, price * 0.95), 4)
-                  momentum_bonus = 35
+                  state, entry, target, stop, bonus = "BREAKOUT", round(price, 4), round(price * 1.12, 4), round(max(low, price * 0.95), 4), 35
               elif dp > 0 or price >= 0.50:
-                  state = "ENTER"
-                  entry = round(price * 1.01, 4)
-                  target = round(price * 1.07, 4)
-                  stop = round(price * 0.97, 4)
-                  momentum_bonus = 20
+                  state, entry, target, stop, bonus = "ENTER", round(price * 1.01, 4), round(price * 1.07, 4), round(price * 0.97, 4), 20
               else:
-                  state = "WATCH"
-                  entry = round(price * 1.02, 4)
-                  target = round(price * 1.05, 4)
-                  stop = round(price * 0.96, 4)
-                  momentum_bonus = 5
+                  state, entry, target, stop, bonus = "WATCH", round(price * 1.02, 4), round(price * 1.05, 4), round(price * 0.96, 4), 5
 
               vol_bonus = 15 if vol >= 1_000_000 else (5 if vol > 0 else 0)
-              score = round(min(100.0, (price / max_p) * 45 + momentum_bonus + vol_bonus), 1)
+              score = round(min(100.0, (price / max_p) * 45 + bonus + vol_bonus), 1)
 
               item = {
                   "ticker": ticker,
@@ -113,6 +66,17 @@ jobs:
               raise SystemExit(0)
 
           lines = ["Stocks Radar ($0.05 - $3.00):"]
-          for item in top:
-              lines.append(
-                  f"- {it
+          for it in top:
+              lines.append(f"- {it[\"ticker\"]} | {it[\"signal\"]} | Now {it[\"current_price\"]} | Entry {it[\"entry_price\"]} | Exit/Burst {it[\"exit_target\"]} | SL {it[\"stop_loss\"]}")
+          msg = "\n".join(lines)
+
+          topic = (os.getenv("NTFY_TOPIC") or "omar_stocks_2026_secure").strip()
+          req = Request(
+              f"https://ntfy.sh/{topic}",
+              data=msg.encode("utf-8"),
+              headers={"Title": "STOCKS-SCANNER (Stocks)", "Priority": "high", "Tags": "rocket"},
+              method="POST",
+          )
+          with urlopen(req, timeout=15) as resp:
+              print(f"[NTFY] Sent {len(top)} stocks -> HTTP {resp.status}")
+          '
