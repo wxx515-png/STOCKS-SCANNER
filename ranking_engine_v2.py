@@ -78,8 +78,8 @@ def score_tick(t: Tick) -> tuple[int, str, float, str]:
     return rank_1_4, side, score, reason
 
 
-def main() -> None:
-    in_path = Path("data/open_market_ticks.json")
+def run_engine(input_path: str | Path = "data/open_market_ticks.json") -> list[dict]:
+    in_path = Path(input_path)
     out_dir = Path("out")
     out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -110,6 +110,12 @@ def main() -> None:
         writer.writeheader()
         for row in ranked:
             writer.writerow({k: row[k] for k in fieldnames})
+
+    return ranked
+
+
+def main() -> None:
+    run_engine("data/open_market_ticks.json")
 
 
 if __name__ == "__main__":
