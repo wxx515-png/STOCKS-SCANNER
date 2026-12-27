@@ -3,6 +3,12 @@ import os
 from pathlib import Path
 from urllib.request import Request, urlopen
 
+SIGNAL_AR = {
+    "BREAKOUT": "🚀 اختراق",
+    "ENTER": "🟢 دخول",
+    "WATCH": "👀 مراقبة",
+}
+
 
 def main() -> None:
     path = Path("out/rank_live.json")
@@ -81,22 +87,26 @@ def main() -> None:
         print("[INFO] No filtered stocks to notify")
         return
 
-    lines = ["Stocks Radar ($0.05 - $3.00):"]
+    blocks = ["رادار الأسهم ($0.05 - $3.00)"]
     for it in top:
-        lines.append(
-            f"- {it['ticker']} | {it['signal']} | Now {it['current_price']} "
-            f"| Entry {it['entry_price']} | Exit/Burst {it['exit_target']} | SL {it['stop_loss']}"
+        label = SIGNAL_AR.get(it["signal"], it["signal"])
+        blocks.append(
+            f"\n📌 {it['ticker']}  |  {label}\n"
+            f"• السعر الآن: ${it['current_price']}\n"
+            f"• الدخول: ${it['entry_price']}\n"
+            f"• الهدف (خروج): ${it['exit_target']}\n"
+            f"• وقف الخسارة: ${it['stop_loss']}"
         )
-    msg = "\n".join(lines)
+    msg = "\n".join(blocks)
 
     topic = (os.getenv("NTFY_TOPIC") or "omar_stocks_2026_secure").strip()
     req = Request(
         f"https://ntfy.sh/{topic}",
         data=msg.encode("utf-8"),
         headers={
-            "Title": "STOCKS-SCANNER (Stocks)",
+            "Title": "STOCKS-SCANNER",
             "Priority": "high",
-            "Tags": "rocket",
+            "Tags": "chart_with_upwards_trend",
         },
         method="POST",
     )
