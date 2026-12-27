@@ -1,4 +1,37 @@
-- name: Enrich signals & notify ntfy
+name: Stock Scanner Cron
+
+on:
+  schedule:
+    - cron: "*/15 13-21 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  run-scanner:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Fetch open market ticks
+        env:
+          OPEN_MARKET_FEED_URL: ${{ secrets.OPEN_MARKET_FEED_URL }}
+          MARKET_API_KEY: ${{ secrets.MARKET_API_KEY }}
+          MAX_CONTRACT_PRICE: "3.0"
+          MIN_CONTRACT_PRICE: "0.05"
+        run: python fetch_open_market.py
+
+      - name: Run ranking engine
+        run: python -c "from ranking_engine_v2 import run_engine; run_engine('data/open_market_ticks.json')"
+
+      - name: Enrich signals & notify ntfy
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           MIN_PRICE: "0.05"
@@ -82,21 +115,4 @@
           lines = ["Stocks Radar ($0.05 - $3.00):"]
           for item in top:
               lines.append(
-                  f"- {item['ticker']} | {item['signal']} | Now {item['current_price']} | Entry {item['entry_price']} | Exit/Burst {item['exit_target']} | SL {item['stop_loss']}"
-              )
-          msg = "\n".join(lines)
-
-          topic = (os.getenv("NTFY_TOPIC") or "omar_stocks_2026_secure").strip()
-          req = Request(
-              f"https://ntfy.sh/{topic}",
-              data=msg.encode("utf-8"),
-              headers={
-                  "Title": "STOCKS-SCANNER (Stocks)",
-                  "Priority": "high",
-                  "Tags": "rocket",
-              },
-              method="POST",
-          )
-          with urlopen(req, timeout=15) as resp:
-              print(f"[NTFY] Sent {len(top)} stocks -> HTTP {resp.status}")
-          EOF
+                  f"- {item['ticker']} | {it
