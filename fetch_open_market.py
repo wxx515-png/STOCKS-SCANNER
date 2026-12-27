@@ -8,33 +8,6 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 
-def filter_contracts(
-    rows: List[Dict[str, Any]],
-    expiry: str,
-    max_price: Optional[float] = None,
-) -> List[Dict[str, Any]]:
-    filtered: List[Dict[str, Any]] = []
-    for item in rows:
-        if not isinstance(item, dict):
-            continue
-        side = str(item.get("side") or item.get("type") or "").upper()
-        if side not in ("CALL", "PUT"):
-            continue
-        item_expiry = str(item.get("expiry") or item.get("expiration") or expiry)
-        if item_expiry != expiry:
-            continue
-        try:
-            price = float(item.get("price") or item.get("ask") or item.get("last") or 0)
-        except (TypeError, ValueError):
-            continue
-        if price <= 0:
-            continue
-        if max_price is not None and price > max_price:
-            continue
-        filtered.append({**item, "side": side, "price": price, "expiry": expiry})
-    return filtered
-
-
 def fetch_json(
     url: str,
     headers: Optional[Dict[str, str]] = None,
@@ -73,21 +46,24 @@ def fetch_finnhub_rows(
     expiry: str,
     max_price: Optional[float] = None,
 ) -> List[Dict[str, Any]]:
-    scan_limit_env = os.getenv("SCAN_LIMIT", "200").strip()
+    scan_limit_env = os.getenv("SCAN_LIMIT", "60").strip()
     try:
         scan_limit = max(1, int(scan_limit_env))
     except ValueError:
-        scan_limit = 200
+        scan_limit = 60
 
     symbols = fetch_market_symbols(api_key=api_key, limit=scan_limit)
-    rows: List[Dict[str, Any]] = []
+    print(f"[INFO] Symbols fetched: {len(symbols)} (limit={scan_limit})")
 
+    rows: List[Dict[str, Any]] = []
     for symbol in symbols:
         query = urlencode({"symbol": symbol, "token": api_key})
         url = f"https://finnhub.io/api/v1/quote?{query}"
         try:
             quote = fetch_json(url)
-        except Exception:
+        except Exception as exc:
+            print(f"[WARN] Quote failed for {symbol}: {exc}")
+            time.sleep(1.1)
             continue
 
         if not isinstance(quote, dict):
@@ -104,14 +80,15 @@ def fetch_finnhub_rows(
             continue
 
         for side in ("CALL", "PUT"):
-            rows.append({
-                "symbol": symbol,
-                "side": side,
-                "price": price_val,
-                "expiry": expiry,
-                "source": "finnhub_market_scan",
-            })
-
+            rows.append(
+                {
+                    "symbol": symbol,
+                    "side": side,
+                    "price": price_val,
+                    "expiry": expiry,
+                    "source": "finnhub_market_scan",
+                }
+            )
         time.sleep(1.1)
 
     return rows
@@ -119,8 +96,6 @@ def fetch_finnhub_rows(
 
 def main() -> None:
     out_path = Path("data/open_market_ticks.json")
-    local_source = Path("data/market_input.json")
-    feed_url = os.getenv("OPEN_MARKET_FEED_URL", "").strip()
     api_key = os.getenv("MARKET_API_KEY", "").strip()
     today_utc = datetime.now(timezone.utc).strftime("%Y-%m-%d")
 
@@ -133,3 +108,20 @@ def main() -> None:
             max_price = None
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
+
+    rows: List[Dict[str, Any]] = []
+    if api_key:
+        rows = fetch_finnhub_rows(
+            api_key=api_key,
+            expiry=today_utc,
+            max_price=max_price,
+        )
+    else:
+        print("[ERROR] MARKET_API_KEY is missing")
+
+    out_path.write_text(json.dumps(rows, indent=2), encoding="utf-8")
+    print(f"[DONE] Wrote {len(rows)} rows to {out_path}")
+
+
+if __name__ == "__main__":
+    main()
