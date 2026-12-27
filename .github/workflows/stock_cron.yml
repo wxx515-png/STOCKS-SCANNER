@@ -1,37 +1,4 @@
-name: Stock Scanner Cron
-
-on:
-  schedule:
-    - cron: "*/15 13-21 * * 1-5"
-  workflow_dispatch:
-
-permissions:
-  contents: write
-
-jobs:
-  run-scanner:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Fetch open market ticks
-        env:
-          OPEN_MARKET_FEED_URL: ${{ secrets.OPEN_MARKET_FEED_URL }}
-          MARKET_API_KEY: ${{ secrets.MARKET_API_KEY }}
-          MAX_CONTRACT_PRICE: "3.0"
-          MIN_CONTRACT_PRICE: "0.05"
-        run: python fetch_open_market.py
-
-      - name: Run ranking engine
-        run: python -c "from ranking_engine_v2 import run_engine; run_engine('data/open_market_ticks.json')"
-
-      - name: Enrich signals & notify ntfy
+- name: Enrich signals & notify ntfy
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           MIN_PRICE: "0.05"
@@ -51,39 +18,71 @@ jobs:
           min_p = float(os.getenv("MIN_PRICE", "0.05"))
           max_p = float(os.getenv("MAX_PRICE", "3.0"))
 
-          filtered = []
+          by_ticker = {}
           for r in rows:
-              price = float(r.get("contract_price") or r.get("price") or 0)
+              ticker = str(r.get("ticker") or r.get("symbol") or "").strip().upper()
+              if not ticker:
+                  continue
+
+              price = float(r.get("price") or r.get("c") or r.get("contract_price") or 0)
               if price < min_p or price > max_p:
                   continue
-              entry = round(price * 1.01, 4)
-              target = round(price * 1.06, 4)
-              stop = round(price * 0.97, 4)
-              side = str(r.get("route") or r.get("side") or "CALL").upper()
-              score = round(min(100.0, max(10.0, (price / max_p) * 70 + (20 if side == "CALL" else 15))), 1)
-              r.update({
-                  "signal": "ENTER" if price >= 0.25 else "WATCH",
-                  "entry_price": entry,
-                  "target_price": target,
-                  "stop_loss": stop,
-                  "score": score,
-              })
-              filtered.append(r)
 
-          filtered.sort(key=lambda x: x.get("score", 0), reverse=True)
+              high = float(r.get("h") or r.get("high") or price)
+              low = float(r.get("l") or r.get("low") or price)
+              dp = float(r.get("dp") or r.get("change_pct") or 0)
+              vol = float(r.get("v") or r.get("volume") or 0)
+
+              near_high = (price >= high * 0.985) if high > 0 else False
+              if dp >= 5.0 and near_high:
+                  state = "BREAKOUT"
+                  entry = round(price, 4)
+                  target = round(price * 1.12, 4)
+                  stop = round(max(low, price * 0.95), 4)
+                  momentum_bonus = 35
+              elif dp > 0 or price >= 0.50:
+                  state = "ENTER"
+                  entry = round(price * 1.01, 4)
+                  target = round(price * 1.07, 4)
+                  stop = round(price * 0.97, 4)
+                  momentum_bonus = 20
+              else:
+                  state = "WATCH"
+                  entry = round(price * 1.02, 4)
+                  target = round(price * 1.05, 4)
+                  stop = round(price * 0.96, 4)
+                  momentum_bonus = 5
+
+              vol_bonus = 15 if vol >= 1_000_000 else (5 if vol > 0 else 0)
+              score = round(min(100.0, (price / max_p) * 45 + momentum_bonus + vol_bonus), 1)
+
+              item = {
+                  "ticker": ticker,
+                  "asset_type": "STOCK",
+                  "current_price": price,
+                  "entry_price": entry,
+                  "exit_target": target,
+                  "stop_loss": stop,
+                  "change_pct": dp,
+                  "volume": vol,
+                  "signal": state,
+                  "score": score,
+              }
+              if ticker not in by_ticker or item["score"] > by_ticker[ticker]["score"]:
+                  by_ticker[ticker] = item
+
+          filtered = sorted(by_ticker.values(), key=lambda x: x["score"], reverse=True)
           path.write_text(json.dumps(filtered, indent=2), encoding="utf-8")
 
           top = filtered[:5]
           if not top:
-              print("[INFO] No filtered signals to notify")
+              print("[INFO] No filtered stocks to notify")
               raise SystemExit(0)
 
-          lines = ["Stock Scanner Signals (<= $3, >= $0.05):"]
+          lines = ["Stocks Radar ($0.05 - $3.00):"]
           for item in top:
-              t = item.get("ticker") or item.get("symbol")
-              side = item.get("route") or item.get("side")
               lines.append(
-                  f"- {t} [{side}] {item['signal']} | Entry {item['entry_price']} | Tgt {item['target_price']} | SL {item['stop_loss']}"
+                  f"- {item['ticker']} | {item['signal']} | Now {item['current_price']} | Entry {item['entry_price']} | Exit/Burst {item['exit_target']} | SL {item['stop_loss']}"
               )
           msg = "\n".join(lines)
 
@@ -92,25 +91,12 @@ jobs:
               f"https://ntfy.sh/{topic}",
               data=msg.encode("utf-8"),
               headers={
-                  "Title": "STOCKS-SCANNER Signals",
+                  "Title": "STOCKS-SCANNER (Stocks)",
                   "Priority": "high",
-                  "Tags": "chart_with_upwards_trend",
+                  "Tags": "rocket",
               },
               method="POST",
           )
           with urlopen(req, timeout=15) as resp:
-              print(f"[NTFY] Sent {len(top)} signals -> HTTP {resp.status}")
+              print(f"[NTFY] Sent {len(top)} stocks -> HTTP {resp.status}")
           EOF
-
-      - name: Commit outputs
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f out/rank_live.json
-          if [ -f data/open_market_ticks.json ]; then
-            git add -f data/open_market_ticks.json
-          fi
-          if ! git diff --staged --quiet; then
-            git commit -m "chore: update rank_live outputs"
-            git push
-          fi
