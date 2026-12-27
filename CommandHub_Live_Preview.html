@@ -37,7 +37,7 @@
   <main class="grid">
     <aside class="card">
       <div id="radarStatus">جاهز</div>
-      <div id="verdictBox" class="verdict">بانتظار الفحص...</div>
+      <div id="verdictBox" class="verdict">جاري الرسم...</div>
       <div id="quickList" class="chips"></div>
       <div id="externalLinks" class="chips"></div>
       <div id="noteBox" class="note"></div>
@@ -76,7 +76,7 @@
       const canvas = document.getElementById("localCanvas");
       if (!canvas) return;
       const rect = canvas.getBoundingClientRect();
-      const dpr = window.devicePixelRatio || 1;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const w = Math.max(300, Math.floor(rect.width || 640));
       const h = Math.max(320, Math.floor(rect.height || 480));
       canvas.width = w * dpr;
@@ -87,11 +87,10 @@
       ctx.fillStyle = "#0b0f17";
       ctx.fillRect(0, 0, w, h);
 
-      if (!candles || !candles.length) {
-        ctx.fillStyle = "#9fb0c8";
-        ctx.font = "14px system-ui, sans-serif";
-        ctx.fillText("لا توجد شموع متاحة للعرض", 20, 36);
-        return;
-      }
-
       const padL = 14, padR = 64, padT = 18, padB = 28;
+      const plotW = Math.max(60, w - padL - padR);
+      const plotH = Math.max(60, h - padT - padB);
+
+      let minP = Infinity, maxP = -Infinity;
+      for (const c of candles) {
+        if (c.low < minP) minP = c.low;
