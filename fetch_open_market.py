@@ -73,11 +73,11 @@ def fetch_finnhub_rows(
     expiry: str,
     max_price: Optional[float] = None,
 ) -> List[Dict[str, Any]]:
-    scan_limit_env = os.getenv("SCAN_LIMIT", "50").strip()
+    scan_limit_env = os.getenv("SCAN_LIMIT", "200").strip()
     try:
         scan_limit = max(1, int(scan_limit_env))
     except ValueError:
-        scan_limit = 50
+        scan_limit = 200
 
     symbols = fetch_market_symbols(api_key=api_key, limit=scan_limit)
     rows: List[Dict[str, Any]] = []
@@ -134,4 +134,4 @@ def main() -> None:
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
 
-    rows: Li
+    rows:
