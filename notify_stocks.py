@@ -47,11 +47,14 @@ def main():
     p = Path("out/rank_live.json")
     if not p.exists(): return log("[INFO] no rank_live.json")
     rows = json.loads(p.read_text(encoding="utf-8") or "[]")
+    rows = rows[:40]
     mn, mx = float(os.getenv("MIN_PRICE", "0.05")), float(os.getenv("MAX_PRICE", "3.0"))
     by_t = {}
     for r in rows:
         t = str(r.get("ticker") or r.get("symbol") or "").strip().upper()
         if not t or r.get("reason") == "RISK_FLAG": continue
+        pr0 = float(r.get("contract_price") or 0)
+        if pr0 and not (mn <= pr0 <= mx): continue
         d = analyze(t)
         if not d or not (mn <= d["price"] <= mx) or d["change"] <= 0: continue
         pr = d["price"]
@@ -72,6 +75,4 @@ def main():
         for i in top)
     req = Request(f"https://ntfy.sh/{topic}", data=msg.encode("utf-8"), headers={"Title":"STOCKS-SCANNER","Priority":"high"}, method="POST")
     with urlopen(req, timeout=20) as resp:
-        log(f"[NTFY] Sent {len(top)} -> HTTP {resp.status}")
-
-if __name__ == "__main__": main()
+        log(f"[NTFY] Sent
