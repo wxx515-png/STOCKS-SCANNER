@@ -75,4 +75,5 @@ def main():
         for i in top)
     req = Request(f"https://ntfy.sh/{topic}", data=msg.encode("utf-8"), headers={"Title":"STOCKS-SCANNER","Priority":"high"}, method="POST")
     with urlopen(req, timeout=20) as resp:
-        log(f"[NTFY] Sent
+        log(f"[NTFY] Sent{len(top)} -> HTTP {resp.status}")
+if __name__ == "__main__": main()
