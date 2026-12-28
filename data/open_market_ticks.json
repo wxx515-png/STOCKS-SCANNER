@@ -3,112 +3,112 @@
     "symbol": "GLDG",
     "side": "CALL",
     "price": 0.588,
-    "expiry": "2026-12-27",
+    "expiry": "2026-12-28",
     "source": "finnhub_market_scan"
   },
   {
     "symbol": "GLDG",
     "side": "PUT",
     "price": 0.588,
-    "expiry": "2026-12-27",
+    "expiry": "2026-12-28",
     "source": "finnhub_market_scan"
   },
   {
     "symbol": "CHSN",
     "side": "CALL",
     "price": 2.9,
-    "expiry": "2026-12-27",
+    "expiry": "2026-12-28",
     "source": "finnhub_market_scan"
   },
   {
     "symbol": "CHSN",
     "side": "PUT",
     "price": 2.9,
-    "expiry": "2026-12-27",
+    "expiry": "2026-12-28",
     "source": "finnhub_market_scan"
   },
   {
     "symbol": "SCST",
     "side": "CALL",
     "price": 0.0001,
-    "expiry": "2026-12-27",
+    "expiry": "2026-12-28",
     "source": "finnhub_market_scan"
   },
   {
     "symbol": "SCST",
     "side": "PUT",
     "price": 0.0001,
-    "expiry": "2026-12-27",
+    "expiry": "2026-12-28",
     "source": "finnhub_market_scan"
   },
   {
     "symbol": "TWELD",
     "side": "CALL",
     "price": 0.0445,
-    "expiry": "2026-12-27",
+    "expiry": "2026-12-28",
     "source": "finnhub_market_scan"
   },
   {
     "symbol": "TWELD",
     "side": "PUT",
     "price": 0.0445,
-    "expiry": "2026-12-27",
+    "expiry": "2026-12-28",
     "source": "finnhub_market_scan"
   },
   {
     "symbol": "JCTC",
     "side": "CALL",
     "price": 2.7,
-    "expiry": "2026-12-27",
+    "expiry": "2026-12-28",
     "source": "finnhub_market_scan"
   },
   {
     "symbol": "JCTC",
     "side": "PUT",
     "price": 2.7,
-    "expiry": "2026-12-27",
+    "expiry": "2026-12-28",
     "source": "finnhub_market_scan"
   },
   {
     "symbol": "PHCLF",
     "side": "CALL",
     "price": 0.01,
-    "expiry": "2026-12-27",
+    "expiry": "2026-12-28",
     "source": "finnhub_market_scan"
   },
   {
     "symbol": "PHCLF",
     "side": "PUT",
     "price": 0.01,
-    "expiry": "2026-12-27",
+    "expiry": "2026-12-28",
     "source": "finnhub_market_scan"
   },
   {
     "symbol": "SOHI",
     "side": "CALL",
     "price": 0.0003,
-    "expiry": "2026-12-27",
+    "expiry": "2026-12-28",
     "source": "finnhub_market_scan"
   },
   {
     "symbol": "SOHI",
     "side": "PUT",
     "price": 0.0003,
-    "expiry": "2026-12-27",
+    "expiry": "2026-12-28",
     "source": "finnhub_market_scan"
   },
   {
     "symbol": "CUBT",
     "side": "CALL",
     "price": 0.58,
-    "expiry": "2026-12-27",
+    "expiry": "2026-12-28",
     "source": "finnhub_market_scan"
   },
   {
     "symbol": "CUBT",
     "side": "PUT",
     "price": 0.58,
-    "expiry": "2026-12-27",
+    "expiry": "2026-12-28",
     "source": "finnhub_market_scan"
   }
 ]
