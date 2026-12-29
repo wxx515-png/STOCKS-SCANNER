@@ -16,14 +16,14 @@
   {
     "symbol": "BRN",
     "side": "CALL",
-    "price": 0.6647,
+    "price": 0.6638,
     "expiry": "2026-12-29",
     "source": "finnhub_market_scan"
   },
   {
     "symbol": "BRN",
     "side": "PUT",
-    "price": 0.6647,
+    "price": 0.6638,
     "expiry": "2026-12-29",
     "source": "finnhub_market_scan"
   },
@@ -44,14 +44,14 @@
   {
     "symbol": "AZIO",
     "side": "CALL",
-    "price": 0.3194,
+    "price": 0.3053,
     "expiry": "2026-12-29",
     "source": "finnhub_market_scan"
   },
   {
     "symbol": "AZIO",
     "side": "PUT",
-    "price": 0.3194,
+    "price": 0.3053,
     "expiry": "2026-12-29",
     "source": "finnhub_market_scan"
   },
@@ -142,14 +142,14 @@
   {
     "symbol": "ZSQR",
     "side": "CALL",
-    "price": 2.42,
+    "price": 2.38,
     "expiry": "2026-12-29",
     "source": "finnhub_market_scan"
   },
   {
     "symbol": "ZSQR",
     "side": "PUT",
-    "price": 2.42,
+    "price": 2.38,
     "expiry": "2026-12-29",
     "source": "finnhub_market_scan"
   },
