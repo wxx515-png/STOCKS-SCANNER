@@ -1,155 +1,211 @@
 [
   {
-    "symbol": "BADEF",
+    "symbol": "SFCX",
     "side": "CALL",
-    "price": 0.794,
+    "price": 0.003,
     "expiry": "2026-12-29",
     "source": "finnhub_market_scan"
   },
   {
-    "symbol": "BADEF",
+    "symbol": "SFCX",
     "side": "PUT",
-    "price": 0.794,
+    "price": 0.003,
     "expiry": "2026-12-29",
     "source": "finnhub_market_scan"
   },
   {
-    "symbol": "CIIHF",
+    "symbol": "BRN",
     "side": "CALL",
-    "price": 2.6,
+    "price": 0.6647,
     "expiry": "2026-12-29",
     "source": "finnhub_market_scan"
   },
   {
-    "symbol": "CIIHF",
+    "symbol": "BRN",
     "side": "PUT",
-    "price": 2.6,
+    "price": 0.6647,
     "expiry": "2026-12-29",
     "source": "finnhub_market_scan"
   },
   {
-    "symbol": "HZNFF",
+    "symbol": "SICP",
     "side": "CALL",
-    "price": 0.0757,
+    "price": 0.53,
     "expiry": "2026-12-29",
     "source": "finnhub_market_scan"
   },
   {
-    "symbol": "HZNFF",
+    "symbol": "SICP",
     "side": "PUT",
-    "price": 0.0757,
+    "price": 0.53,
     "expiry": "2026-12-29",
     "source": "finnhub_market_scan"
   },
   {
-    "symbol": "INVU",
+    "symbol": "AZIO",
     "side": "CALL",
-    "price": 0.0157,
+    "price": 0.3194,
     "expiry": "2026-12-29",
     "source": "finnhub_market_scan"
   },
   {
-    "symbol": "INVU",
+    "symbol": "AZIO",
     "side": "PUT",
-    "price": 0.0157,
+    "price": 0.3194,
     "expiry": "2026-12-29",
     "source": "finnhub_market_scan"
   },
   {
-    "symbol": "MTPY",
+    "symbol": "AAPI",
     "side": "CALL",
-    "price": 0.1005,
+    "price": 0.0127,
     "expiry": "2026-12-29",
     "source": "finnhub_market_scan"
   },
   {
-    "symbol": "MTPY",
+    "symbol": "AAPI",
     "side": "PUT",
-    "price": 0.1005,
+    "price": 0.0127,
     "expiry": "2026-12-29",
     "source": "finnhub_market_scan"
   },
   {
-    "symbol": "QSU",
+    "symbol": "CBTC",
     "side": "CALL",
-    "price": 0.996,
+    "price": 0.0003,
     "expiry": "2026-12-29",
     "source": "finnhub_market_scan"
   },
   {
-    "symbol": "QSU",
+    "symbol": "CBTC",
     "side": "PUT",
-    "price": 0.996,
+    "price": 0.0003,
     "expiry": "2026-12-29",
     "source": "finnhub_market_scan"
   },
   {
-    "symbol": "ARET",
+    "symbol": "MMIRF",
     "side": "CALL",
-    "price": 0.0001,
+    "price": 0.0195,
     "expiry": "2026-12-29",
     "source": "finnhub_market_scan"
   },
   {
-    "symbol": "ARET",
+    "symbol": "MMIRF",
     "side": "PUT",
-    "price": 0.0001,
+    "price": 0.0195,
     "expiry": "2026-12-29",
     "source": "finnhub_market_scan"
   },
   {
-    "symbol": "ALMY",
+    "symbol": "TGMR",
     "side": "CALL",
-    "price": 0.0001,
+    "price": 0.38,
     "expiry": "2026-12-29",
     "source": "finnhub_market_scan"
   },
   {
-    "symbol": "ALMY",
+    "symbol": "TGMR",
     "side": "PUT",
-    "price": 0.0001,
+    "price": 0.38,
     "expiry": "2026-12-29",
     "source": "finnhub_market_scan"
   },
   {
-    "symbol": "DOYU",
+    "symbol": "PNSPF",
     "side": "CALL",
-    "price": 2.93,
+    "price": 0.4997,
     "expiry": "2026-12-29",
     "source": "finnhub_market_scan"
   },
   {
-    "symbol": "DOYU",
+    "symbol": "PNSPF",
     "side": "PUT",
-    "price": 2.93,
+    "price": 0.4997,
     "expiry": "2026-12-29",
     "source": "finnhub_market_scan"
   },
   {
-    "symbol": "OGNNF",
+    "symbol": "CRICF",
     "side": "CALL",
-    "price": 2.68,
+    "price": 0.003,
     "expiry": "2026-12-29",
     "source": "finnhub_market_scan"
   },
   {
-    "symbol": "OGNNF",
+    "symbol": "CRICF",
     "side": "PUT",
-    "price": 2.68,
+    "price": 0.003,
     "expiry": "2026-12-29",
     "source": "finnhub_market_scan"
   },
   {
-    "symbol": "CBRSF",
+    "symbol": "ZSQR",
     "side": "CALL",
-    "price": 0.03,
+    "price": 2.42,
     "expiry": "2026-12-29",
     "source": "finnhub_market_scan"
   },
   {
-    "symbol": "CBRSF",
+    "symbol": "ZSQR",
     "side": "PUT",
-    "price": 0.03,
+    "price": 2.42,
+    "expiry": "2026-12-29",
+    "source": "finnhub_market_scan"
+  },
+  {
+    "symbol": "TTGPF",
+    "side": "CALL",
+    "price": 2.98,
+    "expiry": "2026-12-29",
+    "source": "finnhub_market_scan"
+  },
+  {
+    "symbol": "TTGPF",
+    "side": "PUT",
+    "price": 2.98,
+    "expiry": "2026-12-29",
+    "source": "finnhub_market_scan"
+  },
+  {
+    "symbol": "CLVT",
+    "side": "CALL",
+    "price": 2.13,
+    "expiry": "2026-12-29",
+    "source": "finnhub_market_scan"
+  },
+  {
+    "symbol": "CLVT",
+    "side": "PUT",
+    "price": 2.13,
+    "expiry": "2026-12-29",
+    "source": "finnhub_market_scan"
+  },
+  {
+    "symbol": "PHCLF",
+    "side": "CALL",
+    "price": 0.01,
+    "expiry": "2026-12-29",
+    "source": "finnhub_market_scan"
+  },
+  {
+    "symbol": "PHCLF",
+    "side": "PUT",
+    "price": 0.01,
+    "expiry": "2026-12-29",
+    "source": "finnhub_market_scan"
+  },
+  {
+    "symbol": "ARTM",
+    "side": "CALL",
+    "price": 0.0109,
+    "expiry": "2026-12-29",
+    "source": "finnhub_market_scan"
+  },
+  {
+    "symbol": "ARTM",
+    "side": "PUT",
+    "price": 0.0109,
     "expiry": "2026-12-29",
     "source": "finnhub_market_scan"
   }
