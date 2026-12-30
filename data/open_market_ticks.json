@@ -86,14 +86,14 @@
   {
     "symbol": "MMIRF",
     "side": "CALL",
-    "price": 0.0195,
+    "price": 0.0016,
     "expiry": "2026-12-30",
     "source": "finnhub_market_scan"
   },
   {
     "symbol": "MMIRF",
     "side": "PUT",
-    "price": 0.0195,
+    "price": 0.0016,
     "expiry": "2026-12-30",
     "source": "finnhub_market_scan"
   },
