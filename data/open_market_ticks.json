@@ -16,14 +16,14 @@
   {
     "symbol": "PFSA",
     "side": "CALL",
-    "price": 1.77,
+    "price": 1.745,
     "expiry": "2026-12-31",
     "source": "finnhub_market_scan"
   },
   {
     "symbol": "PFSA",
     "side": "PUT",
-    "price": 1.77,
+    "price": 1.745,
     "expiry": "2026-12-31",
     "source": "finnhub_market_scan"
   },
@@ -58,28 +58,28 @@
   {
     "symbol": "SORA",
     "side": "CALL",
-    "price": 1.96,
+    "price": 1.865,
     "expiry": "2026-12-31",
     "source": "finnhub_market_scan"
   },
   {
     "symbol": "SORA",
     "side": "PUT",
-    "price": 1.96,
+    "price": 1.865,
     "expiry": "2026-12-31",
     "source": "finnhub_market_scan"
   },
   {
     "symbol": "GEVO",
     "side": "CALL",
-    "price": 1.71,
+    "price": 1.67,
     "expiry": "2026-12-31",
     "source": "finnhub_market_scan"
   },
   {
     "symbol": "GEVO",
     "side": "PUT",
-    "price": 1.71,
+    "price": 1.67,
     "expiry": "2026-12-31",
     "source": "finnhub_market_scan"
   },
