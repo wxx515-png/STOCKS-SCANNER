@@ -1,1 +1,14 @@
-[]
+[
+  {
+    "ticker": "GEVO",
+    "current_price": 1.73,
+    "entry_price": 1.7473,
+    "exit_target": 1.8511,
+    "stop_loss": 1.6781,
+    "signal": "ENTER",
+    "macd_5m": "صاعد (زخم متزايد)",
+    "change_pct": 0.87,
+    "data_time": "12:00",
+    "score": 70.3
+  }
+]
