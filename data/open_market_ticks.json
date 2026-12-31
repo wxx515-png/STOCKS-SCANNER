@@ -3,154 +3,154 @@
     "symbol": "SOFE",
     "side": "CALL",
     "price": 0.0016,
-    "expiry": "2026-12-30",
+    "expiry": "2026-12-31",
     "source": "finnhub_market_scan"
   },
   {
     "symbol": "SOFE",
     "side": "PUT",
     "price": 0.0016,
-    "expiry": "2026-12-30",
+    "expiry": "2026-12-31",
     "source": "finnhub_market_scan"
   },
   {
     "symbol": "TUWOY",
     "side": "CALL",
     "price": 0.0595,
-    "expiry": "2026-12-30",
+    "expiry": "2026-12-31",
     "source": "finnhub_market_scan"
   },
   {
     "symbol": "TUWOY",
     "side": "PUT",
     "price": 0.0595,
-    "expiry": "2026-12-30",
+    "expiry": "2026-12-31",
     "source": "finnhub_market_scan"
   },
   {
     "symbol": "EEMMF",
     "side": "CALL",
     "price": 0.3532,
-    "expiry": "2026-12-30",
+    "expiry": "2026-12-31",
     "source": "finnhub_market_scan"
   },
   {
     "symbol": "EEMMF",
     "side": "PUT",
     "price": 0.3532,
-    "expiry": "2026-12-30",
+    "expiry": "2026-12-31",
     "source": "finnhub_market_scan"
   },
   {
     "symbol": "MERCQ",
     "side": "CALL",
-    "price": 0.1758,
-    "expiry": "2026-12-30",
+    "price": 0.1725,
+    "expiry": "2026-12-31",
     "source": "finnhub_market_scan"
   },
   {
     "symbol": "MERCQ",
     "side": "PUT",
-    "price": 0.1758,
-    "expiry": "2026-12-30",
+    "price": 0.1725,
+    "expiry": "2026-12-31",
     "source": "finnhub_market_scan"
   },
   {
     "symbol": "DLPX",
     "side": "CALL",
     "price": 0.0151,
-    "expiry": "2026-12-30",
+    "expiry": "2026-12-31",
     "source": "finnhub_market_scan"
   },
   {
     "symbol": "DLPX",
     "side": "PUT",
     "price": 0.0151,
-    "expiry": "2026-12-30",
+    "expiry": "2026-12-31",
     "source": "finnhub_market_scan"
   },
   {
     "symbol": "KDAGF",
     "side": "CALL",
     "price": 0.0059,
-    "expiry": "2026-12-30",
+    "expiry": "2026-12-31",
     "source": "finnhub_market_scan"
   },
   {
     "symbol": "KDAGF",
     "side": "PUT",
     "price": 0.0059,
-    "expiry": "2026-12-30",
+    "expiry": "2026-12-31",
     "source": "finnhub_market_scan"
   },
   {
     "symbol": "MJNA",
     "side": "CALL",
     "price": 0.0001,
-    "expiry": "2026-12-30",
+    "expiry": "2026-12-31",
     "source": "finnhub_market_scan"
   },
   {
     "symbol": "MJNA",
     "side": "PUT",
     "price": 0.0001,
-    "expiry": "2026-12-30",
+    "expiry": "2026-12-31",
     "source": "finnhub_market_scan"
   },
   {
     "symbol": "CRVO",
     "side": "CALL",
     "price": 1.62,
-    "expiry": "2026-12-30",
+    "expiry": "2026-12-31",
     "source": "finnhub_market_scan"
   },
   {
     "symbol": "CRVO",
     "side": "PUT",
     "price": 1.62,
-    "expiry": "2026-12-30",
+    "expiry": "2026-12-31",
     "source": "finnhub_market_scan"
   },
   {
     "symbol": "SRNW",
     "side": "CALL",
     "price": 0.0107,
-    "expiry": "2026-12-30",
+    "expiry": "2026-12-31",
     "source": "finnhub_market_scan"
   },
   {
     "symbol": "SRNW",
     "side": "PUT",
     "price": 0.0107,
-    "expiry": "2026-12-30",
+    "expiry": "2026-12-31",
     "source": "finnhub_market_scan"
   },
   {
     "symbol": "ALTHF",
     "side": "CALL",
-    "price": 0.0015,
-    "expiry": "2026-12-30",
+    "price": 0.0024,
+    "expiry": "2026-12-31",
     "source": "finnhub_market_scan"
   },
   {
     "symbol": "ALTHF",
     "side": "PUT",
-    "price": 0.0015,
-    "expiry": "2026-12-30",
+    "price": 0.0024,
+    "expiry": "2026-12-31",
     "source": "finnhub_market_scan"
   },
   {
     "symbol": "SVAGF",
     "side": "CALL",
     "price": 0.9153,
-    "expiry": "2026-12-30",
+    "expiry": "2026-12-31",
     "source": "finnhub_market_scan"
   },
   {
     "symbol": "SVAGF",
     "side": "PUT",
     "price": 0.9153,
-    "expiry": "2026-12-30",
+    "expiry": "2026-12-31",
     "source": "finnhub_market_scan"
   }
 ]
