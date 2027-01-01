@@ -2,14 +2,14 @@
   {
     "symbol": "UP",
     "side": "CALL",
-    "price": 1.49,
+    "price": 1.48,
     "expiry": "2027-01-01",
     "source": "finnhub_market_scan"
   },
   {
     "symbol": "UP",
     "side": "PUT",
-    "price": 1.49,
+    "price": 1.48,
     "expiry": "2027-01-01",
     "source": "finnhub_market_scan"
   },
@@ -86,14 +86,14 @@
   {
     "symbol": "RDGT",
     "side": "CALL",
-    "price": 0.8198,
+    "price": 0.8188,
     "expiry": "2027-01-01",
     "source": "finnhub_market_scan"
   },
   {
     "symbol": "RDGT",
     "side": "PUT",
-    "price": 0.8198,
+    "price": 0.8188,
     "expiry": "2027-01-01",
     "source": "finnhub_market_scan"
   },
