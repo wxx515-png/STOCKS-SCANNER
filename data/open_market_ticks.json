@@ -86,14 +86,14 @@
   {
     "symbol": "SXOOF",
     "side": "CALL",
-    "price": 0.008,
+    "price": 0.0082,
     "expiry": "2027-01-01",
     "source": "finnhub_market_scan"
   },
   {
     "symbol": "SXOOF",
     "side": "PUT",
-    "price": 0.008,
+    "price": 0.0082,
     "expiry": "2027-01-01",
     "source": "finnhub_market_scan"
   },
