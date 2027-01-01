@@ -1,113 +1,197 @@
 [
   {
-    "symbol": "MNIZ",
+    "symbol": "UP",
     "side": "CALL",
-    "price": 0.151,
+    "price": 1.49,
     "expiry": "2027-01-01",
     "source": "finnhub_market_scan"
   },
   {
-    "symbol": "MNIZ",
+    "symbol": "UP",
     "side": "PUT",
-    "price": 0.151,
+    "price": 1.49,
     "expiry": "2027-01-01",
     "source": "finnhub_market_scan"
   },
   {
-    "symbol": "PFSA",
-    "side": "CALL",
-    "price": 1.745,
-    "expiry": "2027-01-01",
-    "source": "finnhub_market_scan"
-  },
-  {
-    "symbol": "PFSA",
-    "side": "PUT",
-    "price": 1.745,
-    "expiry": "2027-01-01",
-    "source": "finnhub_market_scan"
-  },
-  {
-    "symbol": "AVLNF",
-    "side": "CALL",
-    "price": 2.46,
-    "expiry": "2027-01-01",
-    "source": "finnhub_market_scan"
-  },
-  {
-    "symbol": "AVLNF",
-    "side": "PUT",
-    "price": 2.46,
-    "expiry": "2027-01-01",
-    "source": "finnhub_market_scan"
-  },
-  {
-    "symbol": "BPCFF",
-    "side": "CALL",
-    "price": 0.0922,
-    "expiry": "2027-01-01",
-    "source": "finnhub_market_scan"
-  },
-  {
-    "symbol": "BPCFF",
-    "side": "PUT",
-    "price": 0.0922,
-    "expiry": "2027-01-01",
-    "source": "finnhub_market_scan"
-  },
-  {
-    "symbol": "SORA",
-    "side": "CALL",
-    "price": 1.865,
-    "expiry": "2027-01-01",
-    "source": "finnhub_market_scan"
-  },
-  {
-    "symbol": "SORA",
-    "side": "PUT",
-    "price": 1.865,
-    "expiry": "2027-01-01",
-    "source": "finnhub_market_scan"
-  },
-  {
-    "symbol": "GEVO",
-    "side": "CALL",
-    "price": 1.67,
-    "expiry": "2027-01-01",
-    "source": "finnhub_market_scan"
-  },
-  {
-    "symbol": "GEVO",
-    "side": "PUT",
-    "price": 1.67,
-    "expiry": "2027-01-01",
-    "source": "finnhub_market_scan"
-  },
-  {
-    "symbol": "SXOOF",
-    "side": "CALL",
-    "price": 0.0082,
-    "expiry": "2027-01-01",
-    "source": "finnhub_market_scan"
-  },
-  {
-    "symbol": "SXOOF",
-    "side": "PUT",
-    "price": 0.0082,
-    "expiry": "2027-01-01",
-    "source": "finnhub_market_scan"
-  },
-  {
-    "symbol": "MOND",
+    "symbol": "UPHL",
     "side": "CALL",
     "price": 0.0001,
     "expiry": "2027-01-01",
     "source": "finnhub_market_scan"
   },
   {
-    "symbol": "MOND",
+    "symbol": "UPHL",
     "side": "PUT",
     "price": 0.0001,
+    "expiry": "2027-01-01",
+    "source": "finnhub_market_scan"
+  },
+  {
+    "symbol": "HDGHF",
+    "side": "CALL",
+    "price": 0.0044,
+    "expiry": "2027-01-01",
+    "source": "finnhub_market_scan"
+  },
+  {
+    "symbol": "HDGHF",
+    "side": "PUT",
+    "price": 0.0044,
+    "expiry": "2027-01-01",
+    "source": "finnhub_market_scan"
+  },
+  {
+    "symbol": "GBMCF",
+    "side": "CALL",
+    "price": 0.0264,
+    "expiry": "2027-01-01",
+    "source": "finnhub_market_scan"
+  },
+  {
+    "symbol": "GBMCF",
+    "side": "PUT",
+    "price": 0.0264,
+    "expiry": "2027-01-01",
+    "source": "finnhub_market_scan"
+  },
+  {
+    "symbol": "INNX",
+    "side": "CALL",
+    "price": 0.0002,
+    "expiry": "2027-01-01",
+    "source": "finnhub_market_scan"
+  },
+  {
+    "symbol": "INNX",
+    "side": "PUT",
+    "price": 0.0002,
+    "expiry": "2027-01-01",
+    "source": "finnhub_market_scan"
+  },
+  {
+    "symbol": "YIPI",
+    "side": "CALL",
+    "price": 0.0011,
+    "expiry": "2027-01-01",
+    "source": "finnhub_market_scan"
+  },
+  {
+    "symbol": "YIPI",
+    "side": "PUT",
+    "price": 0.0011,
+    "expiry": "2027-01-01",
+    "source": "finnhub_market_scan"
+  },
+  {
+    "symbol": "RDGT",
+    "side": "CALL",
+    "price": 0.8198,
+    "expiry": "2027-01-01",
+    "source": "finnhub_market_scan"
+  },
+  {
+    "symbol": "RDGT",
+    "side": "PUT",
+    "price": 0.8198,
+    "expiry": "2027-01-01",
+    "source": "finnhub_market_scan"
+  },
+  {
+    "symbol": "TEUTF",
+    "side": "CALL",
+    "price": 0.7243,
+    "expiry": "2027-01-01",
+    "source": "finnhub_market_scan"
+  },
+  {
+    "symbol": "TEUTF",
+    "side": "PUT",
+    "price": 0.7243,
+    "expiry": "2027-01-01",
+    "source": "finnhub_market_scan"
+  },
+  {
+    "symbol": "ANDR",
+    "side": "CALL",
+    "price": 0.0001,
+    "expiry": "2027-01-01",
+    "source": "finnhub_market_scan"
+  },
+  {
+    "symbol": "ANDR",
+    "side": "PUT",
+    "price": 0.0001,
+    "expiry": "2027-01-01",
+    "source": "finnhub_market_scan"
+  },
+  {
+    "symbol": "PIFYF",
+    "side": "CALL",
+    "price": 0.321,
+    "expiry": "2027-01-01",
+    "source": "finnhub_market_scan"
+  },
+  {
+    "symbol": "PIFYF",
+    "side": "PUT",
+    "price": 0.321,
+    "expiry": "2027-01-01",
+    "source": "finnhub_market_scan"
+  },
+  {
+    "symbol": "HUMDF",
+    "side": "CALL",
+    "price": 0.2,
+    "expiry": "2027-01-01",
+    "source": "finnhub_market_scan"
+  },
+  {
+    "symbol": "HUMDF",
+    "side": "PUT",
+    "price": 0.2,
+    "expiry": "2027-01-01",
+    "source": "finnhub_market_scan"
+  },
+  {
+    "symbol": "NUMIF",
+    "side": "CALL",
+    "price": 0.005,
+    "expiry": "2027-01-01",
+    "source": "finnhub_market_scan"
+  },
+  {
+    "symbol": "NUMIF",
+    "side": "PUT",
+    "price": 0.005,
+    "expiry": "2027-01-01",
+    "source": "finnhub_market_scan"
+  },
+  {
+    "symbol": "JETMF",
+    "side": "CALL",
+    "price": 0.4584,
+    "expiry": "2027-01-01",
+    "source": "finnhub_market_scan"
+  },
+  {
+    "symbol": "JETMF",
+    "side": "PUT",
+    "price": 0.4584,
+    "expiry": "2027-01-01",
+    "source": "finnhub_market_scan"
+  },
+  {
+    "symbol": "MNMRF",
+    "side": "CALL",
+    "price": 0.04,
+    "expiry": "2027-01-01",
+    "source": "finnhub_market_scan"
+  },
+  {
+    "symbol": "MNMRF",
+    "side": "PUT",
+    "price": 0.04,
     "expiry": "2027-01-01",
     "source": "finnhub_market_scan"
   }
